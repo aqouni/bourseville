@@ -1,0 +1,1199 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><title>Bourseville</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Oswald:wght@500;600&family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+/* Layout: the town is the user's own illustration, shown as a wide panorama the player scrolls left/right;
+   characters are cut-out stickers placed back on it. Rooms are a 3D diorama. Parchment UI on top. Single look on purpose. */
+:root{
+  --wood:#6b4a1f; --gold:#e3b23c; --gold2:#b8861c; --parch:#fbf0d4; --parch2:#efdbab; --muted:#7a6448; --text:#3a2a14;
+  --go:#2f9e63; --go2:#1f7a4a; --go-bg:#dff4e6; --storm:#c8312a; --storm2:#8f1f1a; --storm-bg:#fde4df; --blue:#3570d4; --blue-bg:#e2ecfb;
+  --display:"Lilita One","Arial Rounded MT Bold","Trebuchet MS",sans-serif; --body:"Nunito","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#d8cfc4;color:var(--text);font-family:var(--body);font-size:15px;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;line-height:1.1;text-wrap:balance}
+
+/* ---------- la place (panorama) ---------- */
+#world{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;background:#cfe6f2}
+#world.drag{cursor:grabbing}
+#pano{position:absolute;left:0;top:0;width:2000px;height:958px;transform-origin:0 0;will-change:transform}
+#pano>img.plate{position:absolute;left:0;top:0;width:2000px;height:958px;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.spot{position:absolute;border-radius:18px;cursor:pointer}
+.spot:hover{box-shadow:0 0 0 6px rgba(255,236,160,.0),inset 0 0 60px rgba(255,236,160,.25)}
+.char{position:absolute;cursor:pointer;transform-origin:50% 100%;animation:breath 3.6s ease-in-out infinite;will-change:transform;user-select:none;-webkit-user-drag:none}
+.char img{position:relative;display:block;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 6px 4px rgba(40,30,20,.25))}
+.char:hover img,.char.sel img{filter:drop-shadow(0 0 10px rgba(255,230,140,.95)) drop-shadow(0 6px 4px rgba(40,30,20,.25))}
+.char.is-cheer{animation:cheer .5s ease-in-out 4}
+.char.is-laugh{animation:laugh .14s linear 14}
+.char.is-talk{animation:talk .3s ease-in-out 6}
+@keyframes breath{50%{transform:scale(1.012,1.022)}}
+@keyframes cheer{50%{transform:scale(1.06,.96)}}
+@keyframes laugh{25%{transform:rotate(1.2deg) scale(1.02)}75%{transform:rotate(-1.2deg) scale(1.02)}}
+@keyframes talk{50%{transform:scale(1.02,1.035)}}
+.signfix{position:absolute;left:0;top:0;width:2000px;height:958px;pointer-events:none}
+.signfix text{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:600;fill:#3a2e2b}
+.signfix text.t2{font-weight:500}
+/* bandeau lumineux des cours sur la tour de Théo */
+.ticker{position:absolute;left:1553px;top:305px;width:222px;height:30px;transform:rotate(-20.4deg);transform-origin:0 0;background:#12161d;border:3px solid #2f3542;border-radius:6px;overflow:hidden;box-shadow:0 0 14px rgba(90,255,170,.28),inset 0 0 8px rgba(0,0,0,.9);pointer-events:none}
+.ticker::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,transparent 55%,rgba(0,0,0,.45) 56%) 0 0/3px 3px}
+.ticker-track{display:flex;width:max-content;animation:tickerScroll 45s linear infinite}
+.ticker-track>div{display:flex;gap:22px;padding-right:22px;white-space:nowrap;font:700 15px/24px "Courier New",monospace;color:#ffd34d;letter-spacing:.03em;text-shadow:0 0 6px rgba(255,211,77,.6)}
+.tk b{color:#fff;text-shadow:0 0 6px rgba(255,255,255,.5)}.tk i{font-style:normal}.tk i.up{color:#4ef08a}.tk i.down{color:#ff5a4f}.tk.st{color:#9fe8ff}
+@keyframes tickerScroll{to{transform:translateX(-50%)}}
+.quote{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px;font-size:13px;font-weight:800}.quote span{background:rgba(255,255,255,.7);border:2px solid var(--wood);border-radius:8px;padding:3px 8px}
+.fisc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px;font-size:12px;font-weight:800}.fisc span{display:flex;justify-content:space-between;gap:6px;background:rgba(255,255,255,.55);border:2px dashed rgba(107,74,31,.4);border-radius:8px;padding:4px 8px}
+.newsfeed{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;font-size:13px;font-weight:700}.newsfeed li{background:rgba(255,255,255,.55);border-radius:8px;padding:4px 8px}
+.char .shadow{position:absolute;height:40px;border-radius:50%;background:radial-gradient(closest-side,rgba(70,52,38,.38),rgba(70,52,38,.18) 60%,transparent);pointer-events:none}
+.paper{position:absolute;width:24px;height:30px;background:linear-gradient(160deg,#fffdf6,#f1e8d6);border:1.5px solid #6b5a50;border-radius:2px 7px 2px 2px;box-shadow:2px 3px 0 rgba(70,52,38,.18);pointer-events:none;animation:flutter 6s ease-in-out infinite}
+.paper::after{content:"";position:absolute;left:4px;right:5px;top:7px;height:1.5px;background:#b5a898;box-shadow:0 5px 0 #b5a898,0 10px 0 #b5a898,0 15px 0 #b5a898}
+#world::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 55%,transparent 60%,rgba(80,60,40,.22))}
+@keyframes flutter{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(40px,-60px) rotate(120deg)}50%{transform:translate(90px,-20px) rotate(220deg)}75%{transform:translate(30px,30px) rotate(300deg)}100%{transform:translate(0,0) rotate(360deg)}}
+.cbub{position:absolute;transform-origin:50% 100%;background:#fffdf6;border:3px solid #3a2a2a;border-radius:16px;padding:8px 12px;font-weight:800;font-size:15px;line-height:1.35;width:max-content;max-width:300px;box-shadow:0 4px 0 rgba(58,42,42,.35);pointer-events:none;animation:bub .3s cubic-bezier(.34,1.5,.64,1) both}
+.cbub::after{content:"";position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);border:10px solid transparent;border-top:12px solid #3a2a2a}
+.cbub::before{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:7px solid transparent;border-top:9px solid #fffdf6;z-index:1}
+.cbub.storm{background:#fff1ec;border-color:var(--storm2)}.cbub.storm::after{border-top-color:var(--storm2)}.cbub.storm::before{border-top-color:#fff1ec}
+@keyframes bub{from{opacity:0;transform:translate(-50%,-100%) scale(.7)}}
+#tint{position:fixed;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:0;transition:opacity 1.4s,background 1.4s;z-index:1}
+#storm{position:fixed;inset:0;pointer-events:none;background:#4a4466;mix-blend-mode:multiply;opacity:0;transition:opacity 1.2s;z-index:2}
+#rain{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity 1s}
+.flashfx{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
+/* ---------- pièces illustrées (scène 1600 × 1000) ---------- */
+#stage{position:fixed;inset:0;overflow:hidden;background:#e9dcc6;--mess:0}
+#stage::before{content:"";position:absolute;inset:0;background:url(assets/place.jpg) center 30%/cover;filter:blur(10px) saturate(.8) brightness(1.08);transform:scale(1.08)}
+#room{position:absolute;left:0;top:0;width:1600px;height:1000px;transform-origin:0 0}
+#room .r-bg,#room .r-items,#room .r-fx{position:absolute;inset:0}
+#room .r-bg svg,#room .r-bg img{display:block;width:1600px;height:1000px}
+#room .r-bg::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 60%,transparent 55%,rgba(70,50,30,.28));opacity:calc(.4 + var(--mess) * .6)}
+#room .r-items{z-index:1}
+#room .r-fx{pointer-events:none;z-index:2;overflow:hidden}
+.r-item{position:absolute;transform-origin:50% 100%;filter:drop-shadow(0 8px 0 rgba(70,52,38,.12))}
+.r-item svg,.r-item img{display:block;width:100%;height:100%}
+.r-item.hop{animation:hop 1s ease-out}
+.r-item.messy{filter:saturate(.75) brightness(.96) drop-shadow(0 4px 0 rgba(70,52,38,.18))}
+@keyframes hop{30%{translate:0 -70px}}
+.r-paper{position:absolute;width:44px;height:56px;margin:-28px 0 0 -22px;background:linear-gradient(160deg,#fffdf6,#efe5d2);border:2px solid #6b5a50;border-radius:3px 10px 3px 3px;z-index:650;box-shadow:3px 4px 0 rgba(70,52,38,.18)}
+.r-paper::after{content:"";position:absolute;left:7px;right:9px;top:12px;height:2.5px;background:#b5a898;box-shadow:0 9px 0 #b5a898,0 18px 0 #b5a898,0 27px 0 #b5a898}
+.r-paper.fly{animation:paperfly 1s ease-in forwards}
+@keyframes paperfly{to{translate:60px -420px;rotate:300deg;opacity:0}}
+.actor{position:absolute;transform-origin:50% 100%;animation:breath 3.6s ease-in-out infinite;will-change:transform}
+.actor img{position:relative;display:block;width:100%;height:100%;filter:drop-shadow(0 6px 4px rgba(40,30,20,.25))}
+.actor .shadow{position:absolute;height:44px;border-radius:50%;background:radial-gradient(closest-side,rgba(70,52,38,.4),rgba(70,52,38,.16) 60%,transparent)}
+.actor.is-cheer{animation:cheer .5s ease-in-out 4}.actor.is-laugh{animation:laugh .14s linear 14}.actor.is-talk{animation:talk .3s ease-in-out 6}
+.actor.walk{animation:walkbob .32s ease-in-out infinite}
+.actor.enter{animation:walkbob .32s ease-in-out infinite,fadein .4s both}
+.actor.leave img{transition:opacity .5s .9s;opacity:0}
+@keyframes walkbob{50%{transform:translateY(-14px) rotate(1.5deg)}}
+@keyframes fadein{from{opacity:0}}
+#room .r-door-open,#room.door-open .r-door-leaf{display:none}
+#room.door-open .r-door-open{display:inline}
+.r-bub{z-index:3}
+.r-bub.muted{display:none}
+.fx-puff{position:absolute;border-radius:50%;background:#efe4cf;border:3px solid rgba(74,59,54,.5);margin:-30px 0 0 -30px;animation:puff .9s ease-out forwards}
+@keyframes puff{to{translate:var(--dx) var(--dy);scale:1.8;opacity:0}}
+.fx-star{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;background:#ffd34d;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);animation:star 1.1s ease-out forwards}
+@keyframes star{to{translate:var(--dx) var(--dy);rotate:200deg;opacity:0}}
+.fx-conf{position:absolute;width:18px;height:28px;border:2px solid rgba(74,59,54,.5);animation:conf 2.4s cubic-bezier(.3,.6,.6,1) forwards}
+@keyframes conf{to{translate:var(--dx) 1150px;rotate:var(--r)}}
+
+/* ---------- HUD ---------- */
+.top{position:fixed;left:0;right:0;top:0;z-index:5;padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.top>*{pointer-events:auto}
+.sign{font-family:var(--display);font-size:21px;color:#fff6e0;background:linear-gradient(180deg,#a8774c,#7a5230);border:3px solid #4a2e12;border-radius:10px;padding:4px 14px;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 3px 0 #4a2e12;text-shadow:0 2px 0 #4a2e12}
+.lvl{display:flex;align-items:center;gap:6px;background:var(--parch);border:3px solid var(--wood);border-radius:999px;padding:2px 10px 2px 2px;box-shadow:0 3px 0 var(--wood)}
+.lvl-badge{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6f9df0,var(--blue));color:#fff;border:2.5px solid #1f3f86;display:grid;place-items:center;font-family:var(--display);font-size:15px}
+.xpbar{width:80px;height:10px;border:2px solid var(--wood);border-radius:99px;background:#fff;overflow:hidden}
+.xpbar i{display:block;height:100%;background:var(--blue);transition:width .6s}
+.xplabel{font-size:10px;font-weight:900;color:var(--muted)}
+.stat{display:flex;align-items:center;gap:5px;background:var(--parch);border:3px solid var(--wood);border-radius:999px;padding:2px 10px 2px 3px;font-weight:900;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 var(--wood);white-space:nowrap}
+.stat svg{width:22px;height:22px}
+.spacer{margin-left:auto}
+.tb{display:flex;align-items:center;gap:6px;border:3px solid var(--wood);border-radius:12px;background:var(--parch);padding:5px 9px;font-weight:900;font-size:13px;box-shadow:0 3px 0 var(--wood);color:#4a2e12}
+.tb svg{width:19px;height:19px}
+.tb:active{transform:translateY(2px);box-shadow:0 1px 0 var(--wood)}
+@media (max-width:700px){.tb .lbl{display:none}.xplabel{display:none}.xpbar{width:50px}.sign{font-size:17px;padding:3px 10px}}
+.pop{position:fixed;z-index:9;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 60px);width:min(280px,calc(100% - 24px));padding:12px;display:grid;gap:10px}
+.pop h3{font-size:17px}
+.seg{display:flex;border:3px solid var(--wood);border-radius:12px;overflow:hidden;background:#fffaf0}
+.seg button{flex:1;border:0;background:transparent;padding:6px 8px;font-weight:900;font-size:13px;color:#4a2e12}
+.seg button+button{border-left:2px solid var(--wood)}
+.seg button[aria-pressed="true"]{background:linear-gradient(180deg,#ffe08a,var(--gold))}
+
+/* ---------- navigation ---------- */
+.nav{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;align-items:center;gap:10px;max-width:calc(100% - 20px)}
+.arrow{width:54px;height:54px;flex:none;border-radius:50%;border:3px solid var(--wood);background:radial-gradient(circle at 40% 35%,#ffe9a6,var(--gold) 60%,var(--gold2));box-shadow:0 4px 0 var(--wood),inset 0 -3px 0 rgba(0,0,0,.15);display:grid;place-items:center}
+.arrow svg{width:24px;height:24px}
+.arrow:active{transform:translateY(3px);box-shadow:0 1px 0 var(--wood)}
+.arrow[disabled]{opacity:.35;cursor:default}
+.ribbon{position:relative;min-width:0;padding:8px 30px;text-align:center;color:#fff6e0;background:linear-gradient(180deg,#d8463c,#a8251f);border-top:3px solid var(--storm2);border-bottom:3px solid var(--storm2);filter:drop-shadow(0 3px 0 rgba(74,46,18,.6))}
+.ribbon::before,.ribbon::after{content:"";position:absolute;top:-3px;bottom:-3px;width:22px;background:inherit;border-top:3px solid var(--storm2);border-bottom:3px solid var(--storm2)}
+.ribbon::before{left:-18px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,40% 50%)}
+.ribbon::after{right:-18px;clip-path:polygon(0 0,100% 0,60% 50%,100% 100%,0 100%)}
+.ribbon b{display:block;font-family:var(--display);font-weight:400;font-size:20px;text-shadow:0 2px 0 var(--storm2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ribbon small{display:block;font-weight:800;font-size:12px}
+@media (max-width:480px){.arrow{width:46px;height:46px}.ribbon{padding:6px 18px}.ribbon b{font-size:17px}}
+
+/* ---------- parchemin ---------- */
+.parch{background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.5),transparent 60%),linear-gradient(180deg,var(--parch),var(--parch2));border:3px solid var(--wood);border-radius:16px;box-shadow:0 0 0 4px var(--gold),0 0 0 7px var(--wood),0 10px 0 rgba(43,34,51,.3);position:relative}
+.parch::before{content:"";position:absolute;inset:6px;border:1.5px dashed rgba(107,74,31,.35);border-radius:11px;pointer-events:none}
+.parch.storm{background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.45),transparent 60%),linear-gradient(180deg,#fdeee4,#f2d2bf)}
+.sheet{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:min(600px,calc(100% - 28px));padding:46px 18px 16px;max-height:56vh;overflow-y:auto;overflow-x:hidden;animation:pop .35s cubic-bezier(.34,1.5,.64,1) both}
+@keyframes pop{from{transform:translate(-50%,30px);opacity:0}}
+.portrait{position:fixed;z-index:7;width:86px;height:86px;border-radius:50%;border:4px solid var(--wood);box-shadow:0 0 0 3px var(--gold),0 4px 0 var(--wood);background:#fff4d6 center/cover no-repeat;animation:pop2 .4s cubic-bezier(.34,1.5,.64,1) both}
+@keyframes pop2{from{transform:scale(.6);opacity:0}}
+.nametag{display:inline-block;margin-left:84px;margin-top:-34px;margin-bottom:8px;vertical-align:top}
+.nametag h2{font-size:24px;color:#3a2410}
+.who{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.sheet p,.card-p p{margin:.45em 0;font-weight:700;max-width:62ch}
+.dia{list-style:none;padding:0;margin:.3em 0 .5em;font-weight:800}
+.dia li{padding:4px 0 4px 26px;position:relative;border-bottom:1.5px dotted rgba(107,74,31,.3)}
+.dia li::before{content:"";position:absolute;left:4px;top:9px;width:12px;height:12px;transform:rotate(45deg);background:var(--gold);border:2px solid var(--gold2)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.row.end{justify-content:flex-end}.row.center{justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:3px solid var(--wood);border-radius:12px;padding:9px 16px;font-weight:900;font-size:15px;color:#3a2410;background:linear-gradient(180deg,#ffe08a,var(--gold));box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 4px 0 var(--wood)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--wood)}
+.btn.sec{background:linear-gradient(180deg,#fffaf0,#f1e2bd)}
+.btn.go{background:linear-gradient(180deg,#45b87a,var(--go));color:#fff;border-color:var(--go2);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 4px 0 var(--go2);text-shadow:0 1px 0 var(--go2)}
+.btn.storm{background:linear-gradient(180deg,#e2463c,var(--storm));color:#fff;border-color:var(--storm2);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 4px 0 var(--storm2)}
+.btn.blue{background:linear-gradient(180deg,#5b8fe6,var(--blue));color:#fff;border-color:#1f3f86;box-shadow:0 4px 0 #1f3f86}
+.btn.sm{padding:6px 11px;font-size:13px;border-width:2.5px;box-shadow:0 3px 0 var(--wood)}
+.btn.sm.go{box-shadow:0 3px 0 var(--go2)}.btn.sm.storm{box-shadow:0 3px 0 var(--storm2)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.x{position:absolute;right:12px;top:12px;width:34px;height:34px;border-radius:50%;border:3px solid var(--wood);background:var(--parch);font-weight:900;font-size:17px;line-height:1;color:#4a2e12;z-index:2}
+.seal{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--storm2)}
+.seal i{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e8574c,var(--storm) 60%,var(--storm2));box-shadow:0 0 0 3px rgba(200,49,42,.3);display:grid;place-items:center;font-style:normal;font-family:var(--display);color:#ffd9c8;font-size:15px}
+.chip{display:inline-flex;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;padding:2px 8px;border-radius:99px;border:2px solid var(--wood);background:#fffaf0;white-space:nowrap}
+.chip.go{background:var(--go-bg);color:#17643c;border-color:var(--go2)}.chip.storm{background:var(--storm-bg);color:#a3241a;border-color:var(--storm2)}.chip.blue{background:var(--blue-bg);color:#1f4d9e;border-color:#1f3f86}
+.chaps{display:grid;gap:8px;margin-top:8px}
+.chap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:rgba(255,255,255,.55);border:2.5px solid var(--wood);border-radius:10px;padding:8px 10px;font-weight:800}
+.chap.redo{border-color:var(--storm);background:rgba(253,228,223,.7)}
+.chap small{display:block;color:var(--muted);font-size:12px}
+.stamp{font-family:var(--display);font-size:14px;color:var(--go2);border:3px solid var(--go2);border-radius:8px;padding:1px 8px;transform:rotate(-6deg);background:rgba(223,244,230,.7);white-space:nowrap}
+.meter{height:14px;border:3px solid var(--wood);border-radius:99px;background:rgba(255,255,255,.7);overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;background:linear-gradient(180deg,#5fd18f,var(--go));transition:width .6s}
+.bossbox{margin-top:12px;border:3px solid var(--storm2);border-radius:12px;padding:10px 12px;background:rgba(253,228,223,.75);display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center}
+.bossbox.locked{border-color:var(--wood);background:rgba(255,255,255,.45)}
+.bossbox.locked img{filter:grayscale(1) brightness(.6)}
+.bossbox.won{border-color:var(--go2);background:rgba(223,244,230,.8)}
+.bossbox img{width:52px;height:52px;border-radius:50%;border:3px solid var(--wood);background:#fff4d6}
+.bossbox b{font-family:var(--display);font-weight:400;font-size:18px}
+.bossbox p{margin:.2em 0 .5em;font-size:13px}
+.fine{font-size:12px;color:var(--muted);font-weight:700}
+.reg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:rgba(255,255,255,.6);border:2.5px solid var(--wood);border-radius:10px;padding:7px 10px;font-weight:800;font-size:14px;margin-top:6px}
+.reg small{display:block;color:var(--muted);font-size:12px}
+.plate-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:13px;flex-wrap:wrap}
+.banner{position:fixed;z-index:6;left:50%;top:calc(env(safe-area-inset-top,0px) + 66px);transform:translateX(-50%);font-family:var(--display);font-size:20px;color:#fff6e0;background:linear-gradient(180deg,#45b87a,var(--go));border:3px solid var(--go2);border-radius:12px;padding:6px 16px;box-shadow:0 4px 0 var(--go2);text-shadow:0 2px 0 var(--go2);white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+.banner.storm{background:linear-gradient(180deg,#e2463c,var(--storm));border-color:var(--storm2);box-shadow:0 4px 0 var(--storm2);text-shadow:0 2px 0 var(--storm2)}
+.bubble3d{position:fixed;z-index:5;transform:translate(-50%,-100%);max-width:min(300px,70vw);background:#fffdf6;border:3px solid #3a2a2a;border-radius:16px;padding:8px 12px;font-weight:800;font-size:14px;line-height:1.35;box-shadow:0 4px 0 rgba(58,42,42,.35);pointer-events:none}
+.bubble3d::after{content:"";position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);border:10px solid transparent;border-top:12px solid #3a2a2a}
+.bubble3d::before{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:7px solid transparent;border-top:9px solid #fffdf6;z-index:1}
+.bubble3d.storm{background:#fff1ec;border-color:var(--storm2)}.bubble3d.storm::after{border-top-color:var(--storm2)}.bubble3d.storm::before{border-top-color:#fff1ec}
+
+/* ---------- fenêtres ---------- */
+#modal{position:fixed;inset:0;z-index:20;background:rgba(43,34,51,.5);display:grid;place-items:end center;padding:max(14px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));overflow-y:auto}
+@media (min-width:700px){#modal{place-items:center}}
+.card-p{width:min(640px,100%);padding:20px 18px 18px;max-height:calc(100vh - 36px);overflow-y:auto;overflow-x:hidden;animation:pop3 .35s cubic-bezier(.34,1.5,.64,1) both}
+@keyframes pop3{from{transform:translateY(30px) scale(.97);opacity:0}}
+.card-p h2{font-size:24px;margin-bottom:8px;padding-right:44px}
+.talk{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:end}
+.pt{width:76px;height:76px;border-radius:50%;border:3px solid var(--wood);box-shadow:0 0 0 3px var(--gold);background:#fff4d6;object-fit:cover;display:grid;place-items:center;font-family:var(--display);font-size:28px}
+.say{position:relative;background:#fffdf6;border:3px solid #3a2a2a;border-radius:16px;padding:10px 12px;font-weight:700;min-width:0}
+.say::before{content:"";position:absolute;left:-14px;bottom:20px;border:8px solid transparent;border-right:12px solid #3a2a2a}
+.say::after{content:"";position:absolute;left:-8px;bottom:22px;border:6px solid transparent;border-right:9px solid #fffdf6}
+.who2{font-family:var(--display);font-size:17px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.who2 small{font-family:var(--body);font-weight:800;font-size:12px;color:var(--muted)}
+.notion{background:#fffdf6;border:2.5px dashed var(--wood);border-radius:12px;padding:12px 14px;font-size:16px;font-weight:600;max-width:65ch;margin-top:12px}
+.qtext{font-size:19px;font-weight:900;margin:12px 0;line-height:1.3}
+.choices{display:grid;gap:9px}
+.choice{text-align:left;border:3px solid var(--wood);border-radius:12px;background:#fffdf6;padding:10px 13px;font-weight:800;font-size:15px;box-shadow:0 3px 0 var(--wood);display:flex;gap:10px;align-items:center}
+.choice .k{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--wood);display:grid;place-items:center;font-family:var(--display);background:var(--parch2)}
+.choice.ok{background:var(--go-bg);border-color:var(--go2)}.choice.ok .k{background:var(--go);color:#fff}
+.choice.ko{background:var(--storm-bg);border-color:var(--storm2)}.choice.ko .k{background:var(--storm);color:#fff}
+.choice[disabled]{cursor:default}
+.feedback{margin-top:12px;border-radius:12px;padding:10px 14px;font-weight:800;border:2.5px solid var(--wood)}
+.feedback.ok{background:var(--go-bg)}.feedback.ko{background:var(--storm-bg)}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:900;font-size:13px;color:var(--muted);padding-right:44px}
+.dots{display:flex;gap:5px}
+.dots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--wood);background:#fff}
+.dots i.ok{background:var(--go)}.dots i.ko{background:var(--storm)}.dots i.cur{background:var(--gold)}
+.bossbar{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:center;margin-bottom:6px;padding-right:44px}
+.bossbar .pt{width:58px;height:58px}
+.hp{height:18px;border:3px solid var(--wood);border-radius:99px;background:#fff;overflow:hidden}
+.hp i{display:block;height:100%;background:var(--storm);transition:width .4s}
+.hearts{display:flex;gap:4px}.hearts svg{width:24px;height:24px}
+.timer{height:8px;border:2px solid var(--wood);border-radius:99px;background:#fff;overflow:hidden;margin-top:6px}
+.timer i{display:block;height:100%;background:var(--gold)}
+.modepill{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.05em}
+.result{text-align:center;display:grid;gap:10px;justify-items:center}
+.result .pt{width:96px;height:96px}
+.result .big{font-family:var(--display);font-size:30px}
+.rewards{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.badge{border:2.5px solid var(--wood);border-radius:12px;padding:10px;background:rgba(255,255,255,.6);text-align:center;display:grid;gap:4px;justify-items:center}
+.badge svg{width:54px;height:54px}
+.badge b{font-size:14px;line-height:1.2}
+.badge small{font-size:12px;color:var(--muted);font-weight:700}
+.badge.off{opacity:.45}.badge.off svg{filter:grayscale(1)}
+.people{display:grid;gap:12px;margin-top:8px}
+.person{display:grid;grid-template-columns:80px 1fr;gap:12px;border:2.5px solid var(--wood);border-radius:12px;padding:12px;background:rgba(255,255,255,.6)}
+.person.villain{background:rgba(253,228,223,.75)}
+.person .pt{width:80px;height:80px}
+.person h3{font-size:19px}
+.person .role{font-size:12px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.person p{margin:.35em 0;font-size:14px}
+.person .q{font-style:italic;font-weight:800}
+.person ul{font-size:13px;margin:.4em 0 0;padding-left:1.1em}
+
+/* ---------- panneaux plein écran ---------- */
+#ov{position:fixed;inset:0;z-index:15;overflow-y:auto;background:rgba(43,34,51,.35);padding:calc(env(safe-area-inset-top,0px) + 62px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 20px) max(14px,env(safe-area-inset-left,0px))}
+.ovin{max-width:1060px;margin:0 auto;padding:18px;display:grid;gap:14px}
+.ovhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ovhead h1{font-size:clamp(24px,5vw,32px);margin-right:auto}
+.tipbox{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;background:rgba(255,255,255,.6);border:2.5px solid var(--wood);border-radius:12px;padding:8px 12px;font-weight:700}
+.tipbox.storm{background:rgba(253,228,223,.8);border-color:var(--storm2)}
+.tipbox .pt{width:56px;height:56px}
+.mkt-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{background:rgba(255,255,255,.6);border:2.5px solid var(--wood);border-radius:12px;padding:8px 12px;min-width:0}
+.kpi small{display:block;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.kpi b{font-family:var(--display);font-weight:400;font-size:22px;font-variant-numeric:tabular-nums}
+@media (max-width:520px){.mkt-sum{grid-template-columns:1fr 1fr}.mkt-sum .kpi:last-child{grid-column:1/-1}}
+.mkt-grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+@media (max-width:820px){.mkt-grid{grid-template-columns:1fr}}
+.assets{display:grid;gap:8px}
+.asset{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:10px;align-items:center;text-align:left;background:rgba(255,255,255,.65);border:2.5px solid var(--wood);border-radius:12px;padding:8px 10px}
+.asset.sel{background:linear-gradient(180deg,#ffe08a,var(--gold));box-shadow:0 3px 0 var(--wood)}
+.asset b{display:block;font-size:14px;line-height:1.2}
+.asset small{font-size:11px;font-weight:800;color:var(--muted)}
+.asset svg{width:90px;height:30px}
+.px{text-align:right;font-weight:900;font-variant-numeric:tabular-nums;font-size:14px;line-height:1.2}
+.up{color:#17804a}.down{color:#c22a1c}
+.asset.sel .up,.asset.sel .down,.asset.sel small{color:#3a2410}
+.panel{background:rgba(255,255,255,.55);border:2.5px solid var(--wood);border-radius:12px;padding:12px;min-width:0}
+.chartbox{background:#fffdf6;border:2.5px solid var(--wood);border-radius:12px;padding:8px;margin:10px 0}
+.chartbox svg{display:block;width:100%;height:auto}
+.stepper{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stepper output{min-width:48px;text-align:center;font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{border:2.5px solid var(--wood);border-radius:12px;background:#fffaf0;padding:7px 12px;font-weight:900}
+.tab[aria-selected="true"]{background:linear-gradient(180deg,#ffe08a,var(--gold));box-shadow:0 3px 0 var(--wood)}
+.field{display:grid;gap:4px;min-width:0}
+.field label,.lab{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.field input,.field textarea,.field select,.edc .txt{font:inherit;font-weight:700;border:2.5px solid var(--wood);border-radius:10px;padding:8px 10px;background:#fffdf6;color:var(--text);width:100%;min-width:0}
+.field textarea{resize:vertical;min-height:70px}
+.grid2{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.edchap{display:grid;gap:10px}
+.edchap-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.edchap-h h3{font-size:18px;margin-right:auto}
+.edq{border:2.5px dashed var(--wood);border-radius:12px;padding:10px;display:grid;gap:8px;background:rgba(255,255,255,.6)}
+.edc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.edc input[type=radio]{width:20px;height:20px;accent-color:var(--go)}
+.mini{border:2px solid var(--wood);border-radius:9px;background:#fffaf0;padding:4px 9px;font-weight:800;font-size:13px}
+.mini.danger{background:var(--storm-bg)}
+.note{border:2.5px solid var(--wood);border-radius:12px;padding:10px 12px;font-weight:700;background:var(--blue-bg)}
+.note.warn{background:var(--storm-bg)}
+.savebar{position:sticky;bottom:0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--parch);border:3px solid var(--wood);border-radius:14px;padding:10px 12px;box-shadow:0 0 0 3px var(--gold);z-index:5}
+.savebar .grow{margin-right:auto;font-weight:800;font-size:13px}
+.errs{margin:0;padding-left:1.2em;color:#a3241a;font-weight:800;font-size:13px}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);z-index:30;display:grid;gap:8px;width:min(420px,calc(100% - 32px));pointer-events:none}
+body:has(#ov:not([hidden])) #toasts,body:has(#modal:not([hidden])) #toasts{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+.toast{background:linear-gradient(180deg,var(--parch),var(--parch2));border:3px solid var(--wood);border-radius:12px;box-shadow:0 0 0 2px var(--gold),0 4px 0 rgba(43,34,51,.3);padding:8px 12px;font-weight:800;display:flex;gap:10px;align-items:center;animation:pop3 .35s cubic-bezier(.34,1.5,.64,1) both}
+.toast svg,.toast img,.toast .ti{width:32px;height:32px;flex:none;border-radius:50%}
+.toast.storm{background:linear-gradient(180deg,#fdeee4,#f2d2bf)}
+.fade{position:fixed;inset:0;background:#1d1424;opacity:0;pointer-events:none;z-index:40;transition:opacity .35s}
+.fade.on{opacity:1}
+.loading{position:fixed;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:24px;z-index:50;background:#e8dfd1;color:#4a2e12}
+@media (max-width:640px){.portrait{width:72px;height:72px}.nametag{margin-left:70px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div id="world" aria-label="Place de Bourseville">
+  <div id="pano">
+    <img class="plate" src="assets/place.jpg" alt="Place de Bourseville avec le siège des crises boursières, la maison de l'histoire boursière, la maison de la fiscalité et la tour de l'investissement">
+    <svg class="signfix" viewBox="0 0 2000 958" aria-hidden="true">
+      <defs><linearGradient id="boardg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3e9df"/><stop offset="1" stop-color="#e2d3c6"/></linearGradient>
+        <linearGradient id="panelg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcfd"/><stop offset="1" stop-color="#e6ecf2"/></linearGradient></defs>
+      <!-- mairie : plaque droite fixée sur la planche abîmée -->
+      <g class="sign-mairie">
+        <rect x="216" y="176" width="248" height="94" rx="7" fill="#4a3b36" opacity=".25" transform="translate(3 5)"/>
+        <rect x="216" y="176" width="248" height="94" rx="7" fill="url(#boardg)" stroke="#4a3b36" stroke-width="3.5"/>
+        <rect x="224" y="184" width="232" height="78" rx="4" fill="none" stroke="#b8a596" stroke-width="1.5"/>
+        <circle cx="228" cy="188" r="3" fill="#8c7a6e"/><circle cx="452" cy="188" r="3" fill="#8c7a6e"/><circle cx="228" cy="258" r="3" fill="#8c7a6e"/><circle cx="452" cy="258" r="3" fill="#8c7a6e"/>
+        <text class="t1" x="340" y="222" text-anchor="middle" textLength="206" lengthAdjust="spacingAndGlyphs" font-size="34">CRISES BOURSIÈRES</text>
+        <text class="t2" x="340" y="253" text-anchor="middle" textLength="150" lengthAdjust="spacingAndGlyphs" font-size="24" style="fill:#a3241a">CONTRÔLE FINAL</text>
+      </g>
+      <!-- frontons des deux maisons -->
+      <text class="t1" x="775" y="278" text-anchor="middle" textLength="236" lengthAdjust="spacingAndGlyphs" font-size="33">HISTOIRE BOURSIÈRE</text>
+      <text class="t2" x="775" y="328" text-anchor="middle" textLength="132" lengthAdjust="spacingAndGlyphs" font-size="25">FONDATIONS</text>
+      <text class="t1" x="1236" y="280" text-anchor="middle" textLength="132" lengthAdjust="spacingAndGlyphs" font-size="35">FISCALITÉ</text>
+      <text class="t2" x="1232" y="329" text-anchor="middle" textLength="158" lengthAdjust="spacingAndGlyphs" font-size="25">LOIS &amp; IMPÔTS</text>
+      <!-- panneau de la tour (redessiné en perspective) -->
+      <polygon points="1546,259 1778,185 1779,259 1547,345" fill="url(#panelg)" stroke="#2f3542" stroke-width="3.5" stroke-linejoin="round"/>
+      <text class="t1" transform="translate(1561 295) rotate(-20.2)" textLength="204" lengthAdjust="spacingAndGlyphs" font-size="31">INVESTISSEMENT</text>
+    </svg>
+    <div class="ticker" aria-label="Cours de la bourse de Théo"><div class="ticker-track" id="tickerTrack"></div></div>
+    <div id="spots"></div>
+    <div id="papers"></div>
+    <div id="chars"></div>
+    <div id="cbubLayer"></div>
+  </div>
+</div>
+<div id="tint"></div><div id="storm"></div><canvas id="rain"></canvas>
+<div id="stage" hidden aria-label="Intérieur de la maison"><div id="room"></div></div>
+<div class="top">
+  <div class="sign">Bourseville</div>
+  <div class="lvl" title="Niveau et expérience"><div class="lvl-badge" id="hLvl">1</div><div><div class="xpbar"><i id="hXp"></i></div><div class="xplabel" id="hXpl">0 / 200 XP</div></div></div>
+  <div class="stat" title="Pièces"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f0c04a" stroke="#4a2e12" stroke-width="2"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#b8861c" stroke-width="1.6"/></svg><span id="hCoins">100</span></div>
+  <div class="stat" title="Série de jours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z" fill="#ff8a3d" stroke="#4a2e12" stroke-width="2" stroke-linejoin="round"/></svg><span id="hStreak">0</span></div>
+  <span class="spacer"></span>
+  <button class="tb" data-act="badges" aria-label="Badges"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="#f0c04a" stroke="#4a2e12" stroke-width="2" stroke-linejoin="round"/><path d="M10 13h4l1 5H9z" fill="#d98f12" stroke="#4a2e12" stroke-width="2" stroke-linejoin="round"/><rect x="6.5" y="18" width="11" height="3" rx="1" fill="#4a2e12"/></svg><span class="lbl" id="hBadges">0/11</span></button>
+  <button class="tb" data-act="people" aria-label="Les habitants"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.5" fill="#f6cba8" stroke="#4a2e12" stroke-width="2"/><circle cx="16.5" cy="9" r="3" fill="#f6cba8" stroke="#4a2e12" stroke-width="2"/><path d="M2 20c0-4 3-6 6-6s6 2 6 6z" fill="#3570d4" stroke="#4a2e12" stroke-width="2" stroke-linejoin="round"/><path d="M13 20c.3-3 2-5 4-5s4 2 4 5z" fill="#c8312a" stroke="#4a2e12" stroke-width="2" stroke-linejoin="round"/></svg><span class="lbl">Habitants</span></button>
+  <button class="tb" data-act="editor" aria-label="Atelier des cours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l9-9" stroke="#4a2e12" stroke-width="3.5" stroke-linecap="round"/><path d="M14 3a5 5 0 0 0-1 7l1 1a5 5 0 0 0 7-1l-3-1-1-3z" fill="#9aa6b8" stroke="#4a2e12" stroke-width="2" stroke-linejoin="round"/></svg><span class="lbl">Atelier</span></button>
+  <button class="tb" data-act="amb" aria-label="Ambiance et réglages" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#ffd166" stroke="#4a2e12" stroke-width="2"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="#4a2e12" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl">Ambiance</span></button>
+</div>
+<div class="pop parch" id="amb" hidden>
+  <h3>Ambiance</h3>
+  <div class="seg" role="group" aria-label="Moment de la journée"><button data-time="day" aria-pressed="true">Jour</button><button data-time="dusk" aria-pressed="false">Soir</button><button data-time="night" aria-pressed="false">Nuit</button></div>
+  <button class="btn sm sec" id="sound" data-act="sound" aria-pressed="true">Son : oui</button>
+  <button class="btn sm storm" data-act="forcekrach">Démo : déclencher un krach</button>
+  <button class="btn sm sec" data-act="reset">Recommencer à zéro</button>
+  <p class="fine" id="contentNote" style="margin:0"></p>
+</div>
+<div class="nav" id="nav">
+  <button class="arrow" data-act="prev" aria-label="Bâtiment à gauche"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="#4a2e12" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="ribbon" role="button" tabindex="0" style="cursor:pointer" onclick="if(mode==='city'&&!selected)selectBuilding(ORDER[stopIdx])"><b id="rbName">Histoire boursière</b><small id="rbHint">Touche le bâtiment ou son habitant</small></div>
+  <button class="arrow" data-act="next" aria-label="Bâtiment à droite"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="#4a2e12" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+<div class="sheet parch" id="sheet" hidden></div>
+<div class="portrait" id="portrait" hidden></div>
+<div class="banner" id="banner" hidden></div>
+<div id="ov" hidden></div>
+<div id="modal" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+<div class="flashfx" id="flashfx"></div>
+<div class="fade" id="fade"></div>
+<div class="loading" id="loading">Ouverture de Bourseville…</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   BOURSEVILLE — la place est l'illustration de l'équipe (panorama),
+   les personnages sont détourés de cette image. Les pièces sont des
+   scènes illustrées en 2D. Cours, contrôles, récompenses, bourse, Atelier.
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const plur = (n, s, p = s + 's') => n + ' ' + (Math.abs(n) >= 2 ? p : s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dayStr = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const fmt = (n, d = 2) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt0 = n => Math.floor(Number(n)).toLocaleString('fr-FR');
+const pct = n => (n >= 0 ? '+' : '') + fmt(n * 100, 1) + ' %';
+const ease = t => 1 - Math.pow(1 - t, 3);
+const easeBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const lerp = (a, b, t) => a + (b - a) * t;
+function mulberry(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); while (v === 0) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+const rand = mulberry(11);
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* =====================================================================
+   PERSONNAGES (images détourées de l'illustration)
+   ===================================================================== */
+const PEOPLE = {
+  roxane: { name: 'Roxane Delcourt', short: 'Roxane', age: 39, place: 'Siège des crises boursières', role: 'Maire de Bourseville',
+    img: 'assets/roxane.png', box: [100, 320, 500, 628], head: [330, 352], face: [120, 60, 240],
+    story: 'Star d’une salle de marchés à 25 ans, elle a vu son fonds s’effondrer en septembre 2008. Revenue à Bourseville en promettant « une ville que rien ne peut ébranler », elle a été élue et gouverne par arrêtés : elle met les maisons en désordre et convoque les habitants pour des contrôles surprise. Depuis son siège en ruine des crises boursières, elle prépare le contrôle final.',
+    quote: '« Sans moi, cette ville s’effondrerait en une séance. »',
+    links: ['Veut effacer des archives d’Édouard la trace de sa faillite de 2008.', 'Déteste qu’Inès conteste son budget en conseil municipal.', 'Garde un bouton « krach » qui fait trembler la bourse d’entraînement de Théo.'] },
+  edouard: { name: 'Édouard Lambert', short: 'Édouard', age: 68, place: 'Maison de l’Histoire boursière', role: 'Archiviste',
+    img: 'assets/edouard.png', box: [625, 212, 390, 736], head: [790, 345], face: [60, 130, 240],
+    story: 'Fils d’agent de change, il a classé pendant quarante ans les archives du palais Brongniart. Il a vécu le krach d’octobre 1987 depuis la corbeille et garde chaque coupure de presse depuis. Sa plume d’oie est un cadeau de son père, et il ne se sépare jamais de son parchemin « 1602 Amsterdam » : l’année où la Compagnie des Indes orientales a émis les premières actions échangées en bourse.',
+    quote: '« Les marchés oublient vite. Moi, je note tout. »',
+    links: ['Ses archives contiennent l’article sur la faillite du fonds de Roxane.', 'Se chamaille avec Inès sur « le bon vieux temps ».', 'Mentor de Théo.'] },
+  ines: { name: 'Inès Benali', short: 'Inès', age: 42, place: 'Maison de la Fiscalité', role: 'Conseillère en patrimoine',
+    img: 'assets/ines.png', box: [1035, 325, 375, 615], head: [1290, 340], face: [80, 60, 230],
+    story: 'Ancienne inspectrice des finances publiques à Lyon, elle préfère expliquer les règles plutôt que sanctionner. Sa calculatrice, Simone, vient de sa mère comptable. C’est elle qui a eu l’idée de « ranger pour apprendre ».',
+    quote: '« Ce n’est pas ce que tu gagnes qui compte, c’est ce qu’il te reste. »',
+    links: ['Seule à éplucher le budget de la mairie en conseil municipal.', 'Partage la machine à café avec Édouard.', 'Relit les relevés de Théo, qui oublie toujours les frais.'] },
+  theo: { name: 'Théo Marchand', short: 'Théo', age: 27, place: 'Tour de l’Investissement', role: 'Investisseur et animateur de la bourse',
+    img: 'assets/theo.png', box: [1435, 222, 440, 726], head: [1660, 318], face: [130, 140, 230],
+    story: 'Ancien coursier à vélo, il a commencé à 21 ans avec 50 € par mois sur un fonds indiciel. En mars 2020, il a suivi un conseil de Roxane et tout vendu au pire moment. Il ne l’a jamais refait. Il anime la bourse d’entraînement de la tour, où l’on peut se tromper sans rien perdre.',
+    quote: '« Le meilleur moment pour commencer, c’était hier. Le deuxième, c’est maintenant. »',
+    links: ['Élève d’Édouard.', 'Ne vote plus pour Roxane depuis 2020.', 'Le petit chêne de son bureau grandit lentement, « comme un portefeuille ».'] }
+};
+/* =====================================================================
+   CONTENU D'EXEMPLE — remplaçable dans l'Atelier
+   ===================================================================== */
+const DEFAULT_CONTENT = {
+  histoire: { name: 'Histoire boursière', sign: 'Fondations', bossMode: 'alternance', welcome: 'Ah, te voilà ! La maire a envoyé ses agents fouiller mes archives : tout est sens dessus dessous.',
+    intro: ['D’où viennent les bourses, de Bruges à Amsterdam', 'Les bulles et les krachs qui ont marqué l’histoire', 'Comment la Bourse de Paris est devenue Euronext'],
+    chapters: [
+      { id: 'h1', title: 'Les premières bourses', notion: 'Au XVe siècle, les marchands de Bruges se réunissaient devant l’auberge de la famille Van der Beurse pour échanger des effets de commerce : le mot « bourse » viendrait de là. En 1602, la Compagnie néerlandaise des Indes orientales (VOC) est la première entreprise à émettre des actions que l’on peut revendre librement. Amsterdam devient alors la première grande place boursière.',
+        questions: [{ q: 'D’où viendrait le mot « bourse » ?', choices: ['D’une famille de Bruges, les Van der Beurse', 'Du petit sac où l’on rangeait les pièces', 'D’un roi de France', 'D’un mot latin qui veut dire « banque »'], answer: 0, explain: 'Les marchands se retrouvaient devant l’auberge des Van der Beurse, à Bruges.' },
+          { q: 'Quelle entreprise a émis les premières actions librement échangeables, en 1602 ?', choices: ['La Compagnie néerlandaise des Indes orientales (VOC)', 'La Banque de France', 'La Compagnie des chemins de fer du Nord', 'La Compagnie britannique des Indes orientales'], answer: 0, explain: 'La VOC, fondée en 1602 à Amsterdam.' },
+          { q: 'Quelle ville devient la première grande place boursière au XVIIe siècle ?', choices: ['Paris', 'Londres', 'Amsterdam', 'Venise'], answer: 2, explain: 'Amsterdam, où les actions de la VOC s’échangeaient tous les jours.' }] },
+      { id: 'h2', title: 'Bulles et krachs célèbres', notion: 'Une bulle se forme quand le prix d’un actif monte bien au-delà de sa valeur réelle, porté par l’euphorie. Elle finit souvent par éclater. Exemples : la tulipomanie aux Pays-Bas (1637), le « jeudi noir » de Wall Street le 24 octobre 1929, l’éclatement de la bulle internet en 2000 et la crise des subprimes en 2008, marquée par la faillite de Lehman Brothers.',
+        questions: [{ q: 'Qu’est-ce qu’une bulle spéculative ?', choices: ['Un prix qui monte bien au-delà de la valeur réelle', 'Une baisse lente et régulière des prix', 'Un impôt sur les plus-values', 'Une bourse fermée le week-end'], answer: 0, explain: 'L’euphorie pousse le prix loin de la valeur réelle, jusqu’à l’éclatement.' },
+          { q: 'Quel produit a fait l’objet d’une folle spéculation aux Pays-Bas en 1637 ?', choices: ['Le café', 'Les bulbes de tulipe', 'Le sel', 'Les épices'], answer: 1, explain: 'La tulipomanie : certains bulbes valaient plus qu’une maison.' },
+          { q: 'Quelle faillite de septembre 2008 symbolise la crise des subprimes ?', choices: ['Lehman Brothers', 'Le Crédit Lyonnais', 'La Barings', 'Northern Rock'], answer: 0, explain: 'Lehman Brothers a fait faillite le 15 septembre 2008.' }] },
+      { id: 'h3', title: 'La Bourse de Paris', notion: 'À Paris, la Bourse s’installe en 1826 au palais Brongniart. Pendant longtemps, les agents de change crient les ordres autour de la « corbeille ». À la fin des années 1980, la cotation devient électronique et l’indice CAC 40 est créé, avec une base de 1 000 points au 31 décembre 1987. En 2000, Paris s’unit à Amsterdam et Bruxelles pour former Euronext.',
+        questions: [{ q: 'Dans quel bâtiment la Bourse de Paris s’installe-t-elle en 1826 ?', choices: ['Le palais Brongniart', 'Le Louvre', 'Le palais de l’Élysée', 'L’Hôtel de Ville'], answer: 0, explain: 'Le palais Brongniart, dans le 2e arrondissement.' },
+          { q: 'Que représente le CAC 40 ?', choices: ['Un indice de 40 grandes entreprises cotées à Paris', 'Le taux d’intérêt de la Banque de France', 'Les 40 plus grandes banques européennes', 'Une taxe de 40 %'], answer: 0, explain: 'C’est l’indice de référence de la Bourse de Paris.' },
+          { q: 'Quelle place boursière naît en 2000 de l’union de Paris, Amsterdam et Bruxelles ?', choices: ['Euronext', 'Eurostoxx', 'Euroclear', 'Nasdaq Europe'], answer: 0, explain: 'Euronext, qui a ensuite accueilli d’autres places européennes.' }] }
+    ] },
+  fiscalite: { name: 'Fiscalité', sign: 'Lois & impôts', bossMode: 'alternance', welcome: 'Bienvenue ! Ici chaque dossier a sa place… en théorie. Rangeons tout ça ensemble.',
+    intro: ['Comment sont imposés les gains en bourse', 'Le PEA et son avantage après 5 ans', 'Compte-titres ou assurance-vie : les différences'],
+    chapters: [
+      { id: 'f1', title: 'La flat tax (PFU)', notion: 'Depuis 2018, les gains d’un compte-titres (dividendes et plus-values) sont soumis par défaut au prélèvement forfaitaire unique, le PFU, surnommé « flat tax ». Il additionne deux parts : l’impôt sur le revenu au taux de 12,8 % et les prélèvements sociaux. On peut à la place opter pour le barème progressif si c’est plus avantageux. Les taux changent avec les lois de finances : vérifie toujours ceux de l’année.',
+        questions: [{ q: 'Que veut dire PFU ?', choices: ['Prélèvement forfaitaire unique', 'Plan fiscal universel', 'Prime forfaitaire d’utilisation', 'Placement financier unique'], answer: 0, explain: 'On l’appelle aussi « flat tax ».' },
+          { q: 'Quelles sont les deux parts du PFU ?', choices: ['L’impôt sur le revenu et les prélèvements sociaux', 'La TVA et la taxe foncière', 'L’impôt sur les sociétés et la TVA', 'Les droits de succession et la taxe d’habitation'], answer: 0, explain: 'Impôt sur le revenu + prélèvements sociaux.' },
+          { q: 'Quel est le taux de la part « impôt sur le revenu » du PFU ?', choices: ['12,8 %', '5,5 %', '20 %', '45 %'], answer: 0, explain: '12,8 %, auxquels s’ajoutent les prélèvements sociaux.' }] },
+      { id: 'f2', title: 'Le PEA', notion: 'Le plan d’épargne en actions (PEA) sert à investir dans des actions d’entreprises européennes. On peut y verser jusqu’à 150 000 €. Son atout : après 5 ans, les gains retirés sont exonérés d’impôt sur le revenu ; seuls les prélèvements sociaux restent dus. Un retrait avant 5 ans entraîne en principe la clôture du plan.',
+        questions: [{ q: 'Dans quoi peut-on investir avec un PEA ?', choices: ['Des actions d’entreprises européennes', 'Des cryptomonnaies', 'De l’immobilier en direct', 'Des actions de n’importe quel pays'], answer: 0, explain: 'Le PEA est réservé aux actions européennes (et aux fonds éligibles).' },
+          { q: 'Quel est le plafond de versement d’un PEA classique ?', choices: ['150 000 €', '22 950 €', '500 000 €', 'Il n’y a pas de plafond'], answer: 0, explain: '150 000 € de versements.' },
+          { q: 'Après combien d’années les gains d’un PEA sont-ils exonérés d’impôt sur le revenu ?', choices: ['5 ans', '1 an', '8 ans', '10 ans'], answer: 0, explain: 'Après 5 ans ; les prélèvements sociaux restent dus.' }] },
+      { id: 'f3', title: 'Compte-titres et assurance-vie', notion: 'Le compte-titres ordinaire (CTO) n’a ni plafond ni limite géographique : on peut y acheter des actions du monde entier, mais les gains sont imposés l’année où ils sont réalisés. L’assurance-vie est une autre enveloppe : après 8 ans, les gains retirés bénéficient d’un abattement annuel de 4 600 € pour une personne seule (9 200 € pour un couple).',
+        questions: [{ q: 'Quel est l’atout principal du compte-titres ordinaire ?', choices: ['Aucun plafond et des actions du monde entier', 'Aucun impôt sur les gains', 'Un rendement garanti', 'Une exonération après 2 ans'], answer: 0, explain: 'Liberté totale, mais pas d’avantage fiscal.' },
+          { q: 'Après combien d’années l’assurance-vie offre-t-elle un abattement sur les gains retirés ?', choices: ['8 ans', '3 ans', '5 ans', '15 ans'], answer: 0, explain: 'Après 8 ans.' },
+          { q: 'Quel est cet abattement annuel pour une personne seule ?', choices: ['4 600 €', '1 000 €', '10 000 €', '150 000 €'], answer: 0, explain: '4 600 € par an, 9 200 € pour un couple.' }] }
+    ] },
+  investissement: { name: 'Investissement', sign: 'Stratégie & croissance', bossMode: 'alternance', welcome: 'Salut ! Moi, j’ai commencé avec 50 € par mois. Tu m’aides à remettre de l’ordre ?',
+    intro: ['Les briques de base : actions, obligations, ETF', 'Pourquoi on ne met pas tous ses œufs dans le même panier', 'Le temps, les intérêts composés et l’investissement régulier'],
+    chapters: [
+      { id: 'i1', title: 'Actions, obligations, ETF', notion: 'Une action est une part du capital d’une entreprise : tu en deviens copropriétaire et tu peux toucher des dividendes. Une obligation est un prêt que tu fais à une entreprise ou à un État, qui te verse des intérêts. Un ETF (ou tracker) est un fonds coté qui reproduit un indice, comme le CAC 40 ou un indice mondial : en une seule fois, tu achètes des centaines d’entreprises.',
+        questions: [{ q: 'Que possèdes-tu quand tu achètes une action ?', choices: ['Une part du capital d’une entreprise', 'Un prêt à l’entreprise', 'Un contrat d’assurance', 'Une part de la banque centrale'], answer: 0, explain: 'Tu deviens copropriétaire de l’entreprise.' },
+          { q: 'Qu’est-ce qu’une obligation ?', choices: ['Un prêt à une entreprise ou à un État', 'Une part du capital', 'Un impôt obligatoire', 'Une action sans dividende'], answer: 0, explain: 'Tu prêtes, on te verse des intérêts.' },
+          { q: 'Que fait un ETF ?', choices: ['Il reproduit un indice boursier', 'Il garantit ton capital', 'Il mise sur une seule entreprise', 'Il supprime tous les frais'], answer: 0, explain: 'Il suit un indice, comme le CAC 40.' }] },
+      { id: 'i2', title: 'La diversification', notion: 'Diversifier, c’est répartir son argent entre plusieurs entreprises, secteurs et pays. Si une entreprise chute, les autres limitent la casse. La diversification ne supprime pas le risque du marché dans son ensemble, mais elle réduit fortement le risque lié à une seule entreprise.',
+        questions: [{ q: 'Pourquoi diversifier son portefeuille ?', choices: ['Pour réduire le risque lié à une seule entreprise', 'Pour gagner à coup sûr', 'Pour payer moins d’impôts', 'Pour éviter toute baisse'], answer: 0, explain: 'Une chute isolée pèse moins lourd.' },
+          { q: 'Lequel de ces portefeuilles est le plus diversifié ?', choices: ['Un ETF mondial de 1 500 entreprises', 'Trois entreprises de la même ville', 'Une seule action technologique', 'Deux banques françaises'], answer: 0, explain: 'Beaucoup d’entreprises, de secteurs et de pays.' },
+          { q: 'La diversification supprime-t-elle tout risque ?', choices: ['Non, le risque du marché dans son ensemble demeure', 'Oui, totalement', 'Oui, à partir de 10 actions', 'Oui, après 5 ans'], answer: 0, explain: 'Quand tout le marché baisse, un portefeuille diversifié baisse aussi.' }] },
+      { id: 'i3', title: 'Le temps, ton meilleur allié', notion: 'Avec les intérêts composés, les gains produisent eux-mêmes des gains : plus on commence tôt, plus l’effet boule de neige est fort. Investir une somme fixe à intervalles réguliers (l’investissement programmé, ou DCA) lisse le prix d’achat et évite de chercher le « bon moment ».',
+        questions: [{ q: 'Que sont les intérêts composés ?', choices: ['Des gains qui produisent à leur tour des gains', 'Des frais bancaires', 'Un impôt sur les intérêts', 'Des intérêts versés une seule fois'], answer: 0, explain: 'L’effet boule de neige.' },
+          { q: 'Que signifie investir de façon programmée (DCA) ?', choices: ['Investir une somme fixe à intervalles réguliers', 'Tout investir le même jour', 'Vendre dès que ça baisse', 'N’acheter qu’en période de crise'], answer: 0, explain: 'Par exemple 50 € chaque mois, quoi qu’il arrive.' },
+          { q: 'Pourquoi a-t-on intérêt à commencer tôt ?', choices: ['L’effet boule de neige a plus de temps pour agir', 'Les actions sont moins chères le matin', 'Les impôts sont plus bas pour les jeunes', 'On ne peut plus investir après 40 ans'], answer: 0, explain: 'Le temps est le moteur des intérêts composés.' }] }
+    ] }
+};
+const SUBJECTS = ['histoire', 'fiscalite', 'investissement'];
+const ORDER = ['crises', 'histoire', 'fiscalite', 'investissement'];
+const MAX_CHAPTERS = 6;
+/* Bâtiments sur l'illustration (coordonnées dans l'image 2000 × 958) et décor des pièces */
+const BUILDINGS = {
+  crises: { mascot: 'roxane', name: 'Crises boursières', cx: 290, spot: [80, 150, 400, 650] },
+  histoire: { mascot: 'edouard', cx: 775, spot: [560, 165, 425, 610], wall: '#f1e3c6', stripe: '#e8d6b2', floor: '#a9774c', rug: '#8e2a2a', slots: ['bookshelf', 'boxes', 'frame', 'desk', 'globe', 'clock'], item: 'ticker', poster: 'news' },
+  fiscalite: { mascot: 'ines', cx: 1235, spot: [1020, 175, 430, 600], wall: '#dfe6ee', stripe: '#d0d9e4', floor: '#8c7a66', rug: '#3b4a63', slots: ['cabinet', 'binders', 'frame', 'desk', 'plant', 'safe'], item: 'calc', poster: 'form' },
+  investissement: { mascot: 'theo', cx: 1690, spot: [1515, 145, 400, 655], wall: '#e6eff8', stripe: '#d7e4f2', floor: '#c9a77a', rug: '#34507e', slots: ['bookshelf', 'screens', 'frame', 'desk', 'oak', 'clock'], item: 'laptop', poster: 'chart' }
+};
+const OBJ_LABEL = { bookshelf: 'la bibliothèque', boxes: 'les cartons d’archives', frame: 'le tableau', desk: 'le bureau', globe: 'le globe', clock: 'l’horloge', cabinet: 'l’armoire à dossiers', binders: 'l’étagère à classeurs', plant: 'la plante', safe: 'le coffre-fort', screens: 'les écrans', oak: 'le petit chêne' };
+const BADGES = {
+  balai: { name: 'Premier coup de balai', desc: 'Réussir un premier chapitre', color: '#f2b632' },
+  sansfaute: { name: 'Sans faute', desc: 'Réussir un chapitre sans erreur', color: '#2f9e63' },
+  impeccable: { name: 'Pièce impeccable', desc: 'Ranger entièrement une pièce', color: '#3570d4' },
+  tempete: { name: 'Désobéissance civile', desc: 'Battre la maire à un contrôle', color: '#c8312a' },
+  ville: { name: 'Ville libérée', desc: 'Réussir le contrôle final de la maire', color: '#8b5cf6' },
+  serie3: { name: 'Trois jours d’affilée', desc: 'Jouer 3 jours de suite', color: '#ff8a3d' },
+  serie7: { name: 'Une semaine pile', desc: 'Jouer 7 jours de suite', color: '#d9451f' },
+  premier: { name: 'Premier placement', desc: 'Acheter une action à la bourse de Théo', color: '#0f9b8e' },
+  diversifie: { name: 'Œufs bien répartis', desc: 'Détenir 3 titres différents', color: '#6aa84f' },
+  plusvalue: { name: 'Première plus-value', desc: 'Vendre un titre plus cher que son prix d’achat', color: '#c99a06' },
+  krach: { name: 'Sang-froid', desc: 'Garder ses titres pendant tout un krach', color: '#5b3a8c' }
+};
+
+/* =====================================================================
+   ÉTAT DU JOUEUR ET DES COURS
+   ===================================================================== */
+const LS_PROGRESS = 'bourseville.progress.v1', LS_CONTENT = 'bourseville.content.local.v1';
+const lsGet = k => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } };
+function freshProgress() { const rooms = {}; SUBJECTS.forEach(b => rooms[b] = { done: {}, perfect: {}, redo: {}, boss: { attempts: 0, wins: 0 } }); return { v: 1, savedAt: 0, xp: 0, coins: 100, streak: { last: null, count: 0 }, badges: {}, rooms, seen: {}, market: null, final: { attempts: 0, wins: 0 } }; }
+function normProgress(p) { const f = freshProgress(); if (!p || typeof p !== 'object') return f; const out = Object.assign(f, p);
+  SUBJECTS.forEach(b => { out.rooms[b] = Object.assign({ done: {}, perfect: {}, redo: {}, boss: { attempts: 0, wins: 0 } }, (p.rooms || {})[b] || {}); });
+  out.streak = Object.assign({ last: null, count: 0 }, p.streak || {}); out.badges = p.badges || {}; out.seen = p.seen || {}; out.final = Object.assign({ attempts: 0, wins: 0 }, p.final || {}); return out; }
+let P = normProgress(lsGet(LS_PROGRESS));
+let remoteContent = {}, localContent = lsGet(LS_CONTENT) || {};
+let db = null, userCap = null, uid = null, canWrite = null, downloadsCap = null, contentState = 'local';
+function normBuilding(o, fb) {
+  if (!o || typeof o !== 'object') return clone(fb);
+  const b = { name: typeof o.name === 'string' && o.name.trim() ? o.name : fb.name, sign: typeof o.sign === 'string' ? o.sign : fb.sign, welcome: typeof o.welcome === 'string' ? o.welcome : fb.welcome,
+    bossMode: ['alternance', 'vie', 'score', 'chrono'].includes(o.bossMode) ? o.bossMode : 'alternance', intro: Array.isArray(o.intro) ? o.intro.filter(x => typeof x === 'string').slice(0, 8) : fb.intro.slice(), chapters: [] };
+  (Array.isArray(o.chapters) ? o.chapters : []).slice(0, MAX_CHAPTERS).forEach((c, i) => { if (!c || typeof c !== 'object') return;
+    const qs = (Array.isArray(c.questions) ? c.questions : []).filter(q => q && typeof q.q === 'string' && Array.isArray(q.choices) && q.choices.length >= 2).map(q => ({ q: q.q, choices: q.choices.map(String).slice(0, 6), answer: Math.max(0, Math.min(q.choices.length - 1, Number(q.answer) || 0)), explain: typeof q.explain === 'string' ? q.explain : '' }));
+    b.chapters.push({ id: typeof c.id === 'string' && /^[\w-]{1,40}$/.test(c.id) ? c.id : 'c' + i, title: String(c.title || 'Chapitre ' + (i + 1)), notion: String(c.notion || ''), questions: qs }); });
+  return b;
+}
+const getB = bid => normBuilding(remoteContent[bid] || localContent[bid], DEFAULT_CONTENT[bid]);
+const bname = id => SUBJECTS.includes(id) ? getB(id).name : BUILDINGS[id].name;
+const room = bid => P.rooms[bid];
+function roomStats(bid) { const b = getB(bid), r = room(bid), total = b.chapters.length, done = b.chapters.filter(c => r.done[c.id]).length, all = total > 0 && done === total, protectedRoom = all && r.boss.wins > 0 && r.boss.lastResult === 'win';
+  return { total, done, all, bossReady: all && !protectedRoom, protectedRoom, redo: b.chapters.filter(c => r.redo[c.id]).length }; }
+const finalReady = () => SUBJECTS.every(b => roomStats(b).protectedRoom);
+const decreeNo = () => 101 + SUBJECTS.reduce((s, b) => s + room(b).boss.attempts, 0) + P.final.attempts;
+let remoteTimer = null, remoteBusy = false, remotePending = false;
+function save(remote) { P.savedAt = Date.now(); lsSet(LS_PROGRESS, P); if (remote && db && uid) { clearTimeout(remoteTimer); remoteTimer = setTimeout(pushRemote, 1500); } updateHUD(); }
+async function pushRemote() { if (remoteBusy) { remotePending = true; return; } remoteBusy = true; try { await db.doc('data/users/' + uid + '/progress').set(clone(P)); } catch (e) { /* hors ligne */ } remoteBusy = false; if (remotePending) { remotePending = false; pushRemote(); } }
+const level = () => 1 + Math.floor(P.xp / 200);
+function addXP(n) { const before = level(); P.xp += n; if (level() > before) toast(icoStar(), 'Niveau ' + level() + ' atteint !'); }
+function addCoins(n) { P.coins = Math.round((P.coins + n) * 100) / 100; }
+function award(id) { if (P.badges[id]) return; P.badges[id] = dayStr(new Date()); toast(badgeSVG(id), 'Badge débloqué : ' + esc(BADGES[id].name)); }
+function touchStreak() { const t = dayStr(new Date()); if (P.streak.last === t) return; const y = new Date(); y.setDate(y.getDate() - 1); P.streak.count = P.streak.last === dayStr(y) ? P.streak.count + 1 : 1; P.streak.last = t; if (P.streak.count > 1) toast(icoFlame(), 'Série de ' + P.streak.count + ' jours !'); if (P.streak.count >= 3) award('serie3'); if (P.streak.count >= 7) award('serie7'); }
+function streakAlive() { if (!P.streak.last) return 0; const t = dayStr(new Date()), y = new Date(); y.setDate(y.getDate() - 1); return (P.streak.last === t || P.streak.last === dayStr(y)) ? P.streak.count : 0; }
+function updateHUD() { const inLv = P.xp % 200; $('#hLvl').textContent = level(); $('#hXp').style.width = (inLv / 2) + '%'; $('#hXpl').textContent = inLv + ' / 200 XP'; $('#hCoins').textContent = fmt0(P.coins); $('#hStreak').textContent = streakAlive(); $('#hBadges').textContent = Object.keys(P.badges).length + '/' + Object.keys(BADGES).length; }
+
+/* ---------- icônes, portraits, toasts ---------- */
+const INK2 = '#4a2e12';
+function icoCoin() { return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f0c04a" stroke="${INK2}" stroke-width="2"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#b8861c" stroke-width="1.6"/></svg>`; }
+function icoFlame() { return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z" fill="#ff8a3d" stroke="${INK2}" stroke-width="2" stroke-linejoin="round"/></svg>`; }
+function icoStar() { return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="#f0c04a" stroke="${INK2}" stroke-width="2" stroke-linejoin="round"/></svg>`; }
+function icoTools() { return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l9-9" stroke="${INK2}" stroke-width="3.5" stroke-linecap="round"/><path d="M14 3a5 5 0 0 0-1 7l1 1a5 5 0 0 0 7-1l-3-1-1-3z" fill="#9aa6b8" stroke="${INK2}" stroke-width="2" stroke-linejoin="round"/></svg>`; }
+function icoHeart(on) { return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z" fill="${on ? '#c8312a' : '#fff'}" stroke="${INK2}" stroke-width="2" stroke-linejoin="round"/></svg>`; }
+function badgeSVG(id) { const b = BADGES[id], init = b.name.split(/\s+/).filter(w => w.length > 2).slice(0, 2).map(w => w[0].toUpperCase()).join(''); return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M18 2h8l4 14-8 2zM42 2h-8l-4 14 8 2z" fill="${b.color}" stroke="${INK2}" stroke-width="2" stroke-linejoin="round"/><circle cx="30" cy="36" r="20" fill="${b.color}" stroke="${INK2}" stroke-width="2.5"/><circle cx="30" cy="36" r="14.5" fill="#fff" fill-opacity=".9" stroke="${INK2}" stroke-width="1.5"/><text x="30" y="41.5" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="15" fill="${INK2}">${esc(init)}</text></svg>`; }
+const IMGS = {}, portraits = {};
+function loadImages() { return Promise.all(Object.keys(PEOPLE).map(id => new Promise(res => { const im = new Image(); im.onload = () => { IMGS[id] = im; try { const [fx, fy, fs] = PEOPLE[id].face, c = document.createElement('canvas'); c.width = c.height = 200; const g = c.getContext('2d'); g.fillStyle = '#fff4d6'; g.fillRect(0, 0, 200, 200); g.drawImage(im, fx, fy, fs, fs, 0, 0, 200, 200); portraits[id] = c.toDataURL('image/png'); } catch (e) { /* portrait indisponible */ } res(); }; im.onerror = () => res(); im.src = PEOPLE[id].img; }))); }
+const pimg = (id, cls = 'pt') => portraits[id] ? `<img class="${cls}" src="${portraits[id]}" alt="${esc(PEOPLE[id].name)}">` : `<span class="${cls}">${esc(PEOPLE[id].short[0])}</span>`;
+function talk(id, html) { const p = PEOPLE[id]; return `<div class="talk">${pimg(id)}<div class="say"><div class="who2">${esc(p.short)} <small>${esc(p.role)}</small></div>${html}</div></div>`; }
+function toast(icon, html, cls = '') { const t = document.createElement('div'); t.className = 'toast ' + cls; t.innerHTML = icon + `<span>${html}</span>`; $('#toasts').appendChild(t); setTimeout(() => t.remove(), 3600); const all = $('#toasts').children; if (all.length > 3) all[0].remove(); }
+let audio = null, soundOn = true;
+function sfx(kind) { if (!soundOn) return; try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  const t = audio.currentTime, o = audio.createOscillator(), gn = audio.createGain(); o.connect(gn); gn.connect(audio.destination);
+  const S = { pop: ['sine', 520, 880, .12, .18], ding: ['triangle', 1320, 1320, .25, .12], thud: ['sine', 160, 70, .25, .3], boom: ['sawtooth', 90, 40, .6, .2], fanfare: ['triangle', 660, 990, .35, .15], swish: ['sine', 300, 500, .1, .06], good: ['triangle', 660, 880, .15, .12], bad: ['square', 220, 160, .18, .06] }[kind];
+  o.type = S[0]; o.frequency.setValueAtTime(S[1], t); o.frequency.exponentialRampToValueAtTime(S[2], t + S[3]); gn.gain.setValueAtTime(S[4], t); gn.gain.exponentialRampToValueAtTime(.001, t + S[3] + .05); o.start(t); o.stop(t + S[3] + .08); }
+
+/* =====================================================================
+   LA PLACE : panorama de l'illustration
+   ===================================================================== */
+const PW = 2000, PH = 958;
+const world = $('#world'), pano = $('#pano');
+const cam = { x: 0, y: 0, s: 1, tx: 0, ty: 0, ts: 1, base: 1, zoom: 0, focus: null };
+let mode = 'city', selected = null, modalOpen = null, ovOpen = null, stopIdx = 1;
+const charEls = {};
+function buildTown() {
+  const spots = $('#spots'), chars = $('#chars');
+  ORDER.forEach(id => { const b = BUILDINGS[id], [x, y, w, h] = b.spot; const d = document.createElement('div'); d.className = 'spot'; d.dataset.b = id; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); d.setAttribute('role', 'button'); d.setAttribute('aria-label', bname(id)); spots.appendChild(d); });
+  Object.keys(PEOPLE).forEach(id => { const p = PEOPLE[id], [x, y, w, h] = p.box, d = document.createElement('div'); d.className = 'char'; d.dataset.b = Object.keys(BUILDINGS).find(k => BUILDINGS[k].mascot === id); d.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;animation-delay:-${(Math.random() * 3).toFixed(2)}s`; d.innerHTML = `<img src="${p.img}" alt="${esc(p.name)}">`;
+    const f = feetOf(id); if (f) { const sh = document.createElement('i'); sh.className = 'shadow'; Object.assign(sh.style, { left: (f[0] - 18) + 'px', width: (f[1] - f[0] + 36) + 'px', top: (f[2] - 20) + 'px' }); d.prepend(sh); }
+    chars.appendChild(d); charEls[id] = d; });
+  syncTown();
+}
+/* pieds d'un personnage : bas de la partie opaque de son détourage (pour poser une ombre au sol) */
+function feetOf(id) { try { const im = IMGS[id], W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const a = g.getImageData(0, 0, W, H).data;
+  let bottom = -1; for (let y = H - 1; y >= 0 && bottom < 0; y--) for (let x = 0; x < W; x += 2) if (a[(y * W + x) * 4 + 3] > 128) { bottom = y; break; } if (bottom < 0) return null;
+  let x0 = W, x1 = 0; for (let y = Math.max(0, bottom - 40); y <= bottom; y++) for (let x = 0; x < W; x++) if (a[(y * W + x) * 4 + 3] > 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
+  return [x0, x1, bottom]; } catch (e) { return null; } }
+/* papiers qui volent devant les maisons encore en désordre (dans le ton de l'illustration) */
+function syncTown() {
+  $('#papers').innerHTML = ''; /* plus de papiers volants autour des bâtiments */
+}
+function layout() { const vw = innerWidth, vh = innerHeight; cam.base = Math.max(vh / PH, vw / PW); aimCamera(true); }
+function aimCamera(jump) {
+  const vw = innerWidth, vh = innerHeight, s = cam.base * (1 + .32 * cam.zoom);
+  const cx = BUILDINGS[ORDER[stopIdx]].cx + (cam.zoom ? 0 : 0);
+  let tx = vw / 2 - cx * s; tx = Math.min(0, Math.max(vw - PW * s, tx));
+  let ty = vh - PH * s; if (cam.zoom) { const hy = PEOPLE[BUILDINGS[ORDER[stopIdx]].mascot].head[1]; ty = Math.max(vh * .36 - 560 * s, 70 - (hy - 150) * s); ty = Math.min(0, Math.max(vh - PH * s, ty)); }
+  cam.ts = s; cam.tx = tx; cam.ty = ty; if (jump) { cam.s = s; cam.x = tx; cam.y = ty; }
+}
+function applyCamera(dt) { const k = Math.min(1, dt * 7); if (!dragging) cam.x = lerp(cam.x, cam.tx, k); cam.y = lerp(cam.y, cam.ty, k); cam.s = lerp(cam.s, cam.ts, k); pano.style.transform = `translate(${cam.x.toFixed(1)}px,${cam.y.toFixed(1)}px) scale(${cam.s.toFixed(4)})`; placeCityBubble(); }
+let dragging = false, dragStart = 0, dragX0 = 0, dragMoved = 0, suppressClick = false;
+world.addEventListener('pointerdown', e => { if (mode !== 'city' || selected) return; dragging = true; dragMoved = 0; dragStart = e.clientX; dragX0 = cam.x; world.classList.add('drag'); world.setPointerCapture(e.pointerId); closePop(); });
+world.addEventListener('pointermove', e => { if (!dragging) return; const dx = e.clientX - dragStart; dragMoved = Math.max(dragMoved, Math.abs(dx)); const vw = innerWidth; cam.x = Math.min(40, Math.max(vw - PW * cam.s - 40, dragX0 + dx)); cam.tx = cam.x; });
+world.addEventListener('pointerup', e => { if (!dragging) return; dragging = false; world.classList.remove('drag'); if (dragMoved > 8) { suppressClick = true; const centre = (innerWidth / 2 - cam.x) / cam.s; let bi = 0, bd = 1e9; ORDER.forEach((id, i) => { const d = Math.abs(BUILDINGS[id].cx - centre); if (d < bd) { bd = d; bi = i; } }); goStop(bi, true); } });
+world.addEventListener('click', e => { if (suppressClick) { suppressClick = false; return; } if (mode !== 'city') return; const el = e.target.closest('[data-b]'); if (el) selectBuilding(el.dataset.b); });
+world.addEventListener('wheel', e => { if (mode !== 'city' || selected) return; e.preventDefault(); clearTimeout(world._w); world._w = setTimeout(() => goStop(stopIdx + (e.deltaY + e.deltaX > 0 ? 1 : -1)), 60); }, { passive: false });
+function goStop(i, quiet) { stopIdx = Math.max(0, Math.min(ORDER.length - 1, i)); aimCamera(); if (!quiet) sfx('swish'); updateRibbon(); }
+function updateRibbon() {
+  const id = ORDER[stopIdx]; $('#rbName').textContent = bname(id); let hint;
+  if (SUBJECTS.includes(id)) { const s = roomStats(id); hint = s.protectedRoom ? 'Pièce protégée' : s.bossReady ? 'Contrôle de la maire !' : `${s.done}/${s.total} chapitres rangés`; if (id === 'investissement') hint += ' · bourse ouverte'; }
+  else hint = P.final.wins ? 'Contrôle final réussi' : finalReady() ? 'Contrôle final disponible !' : 'Siège de la maire';
+  $('#rbHint').textContent = hint; document.querySelector('[data-act=prev]').disabled = stopIdx === 0; document.querySelector('[data-act=next]').disabled = stopIdx === ORDER.length - 1;
+}
+/* bulles au-dessus des personnages de la place */
+let cityBubble = null;
+function sayCity(id, text, dur = 4, cls = '') {
+  const lay = $('#cbubLayer'); lay.innerHTML = ''; const p = PEOPLE[id], b = document.createElement('div'); b.className = 'cbub ' + cls; b.textContent = text; lay.appendChild(b);
+  cityBubble = { el: b, id, t: dur }; charAnim(id, 'talk'); clearTimeout(sayCity.t); sayCity.t = setTimeout(() => { if (cityBubble && cityBubble.el === b) { b.remove(); cityBubble = null; } }, dur * 1000); placeCityBubble();
+}
+function placeCityBubble() { if (!cityBubble) return; const [hx, hy] = PEOPLE[cityBubble.id].head; cityBubble.el.style.left = hx + 'px'; cityBubble.el.style.top = (hy - 14) + 'px'; cityBubble.el.style.transform = `translate(-50%,-100%) scale(${(1 / cam.s).toFixed(3)})`; }
+/* classes préfixées « is- » : « talk » est aussi la mise en page des dialogues (grille), d'où un personnage écrasé */
+function charAnim(id, cls) { const el = charEls[id]; if (!el) return; cls = 'is-' + cls; el.classList.remove('is-cheer', 'is-laugh', 'is-talk'); void el.offsetWidth; el.classList.add(cls); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove(cls), 2200); }
+/* ambiance : moment de la journée + orage pendant les krachs */
+const TIMES = { day: ['#ffffff', 0], dusk: ['#ffb07a', .45], night: ['#3a4a8c', .62] };
+function setTime(id) { const [c, o] = TIMES[id]; const t = $('#tint'); t.style.background = c; t.style.opacity = o; document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.time === id))); }
+let stormOn = false; const rainCv = $('#rain'), rainCtx = rainCv.getContext('2d'), drops = [];
+function setStorm(on) { stormOn = on; $('#storm').style.opacity = on ? .45 : 0; rainCv.style.opacity = on ? 1 : 0; if (on && !drops.length) for (let i = 0; i < 260; i++) drops.push({ x: Math.random(), y: Math.random(), v: .8 + Math.random() * .6 }); }
+function drawRain(dt) { if (!stormOn && rainCv.style.opacity === '0') return; const w = rainCv.width = innerWidth, h = rainCv.height = innerHeight; rainCtx.clearRect(0, 0, w, h); rainCtx.strokeStyle = 'rgba(210,220,255,.6)'; rainCtx.lineWidth = 1.5; rainCtx.beginPath();
+  drops.forEach(d => { d.y += dt * d.v * 1.4; d.x -= dt * .08; if (d.y > 1) { d.y = 0; d.x = Math.random() * 1.1; } const x = d.x * w, y = d.y * h; rainCtx.moveTo(x, y); rainCtx.lineTo(x - 4, y + 16); }); rainCtx.stroke();
+  if (stormOn && Math.random() < .006) { $('#flashfx').style.transition = 'none'; $('#flashfx').style.opacity = .7; requestAnimationFrame(() => { $('#flashfx').style.transition = 'opacity .5s'; $('#flashfx').style.opacity = 0; }); sfx('boom'); } }
+
+/* =====================================================================
+   PIÈCES ILLUSTRÉES EN 2D — une scène 1600 × 1000 vue de face.
+   Décor et meubles dessinés en SVG dans le ton de la place ; chaque élément
+   peut être remplacé par une illustration (ROOM_ART ci-dessous).
+   ===================================================================== */
+const RW = 1600, RH = 1000, INK = '#4a3b36';
+/* Pour brancher des illustrations : renseigner les chemins, ex.
+   ROOM_ART.histoire.bg = 'assets/room-histoire.jpg' ; ROOM_ART.items.bookshelf = 'assets/f-bookshelf.png' */
+const ROOM_ART = { histoire: { bg: null }, fiscalite: { bg: null }, investissement: { bg: null }, items: {} };
+const ROOM_THEME = {
+  histoire: { wall: '#f1e3c6', wall2: '#e7d3ad', side: '#e4d1ac', panel: '#c9a67a', trim: '#fffaf0', floor: '#b07c4f', floor2: '#8e5f3a', rug: '#a8322c', rug2: '#e9c46a', ceil: '#f7eedc', art: 'ship', poster: 'news' },
+  fiscalite: { wall: '#e3e8ef', wall2: '#d3dbe6', side: '#d2d9e3', panel: '#9fb0c4', trim: '#ffffff', floor: '#9b856c', floor2: '#7a6550', rug: '#3b4a63', rug2: '#d9b45a', ceil: '#f2f4f7', art: 'diploma', poster: 'form' },
+  investissement: { wall: '#e8f0f8', wall2: '#d8e5f3', side: '#d5e2f0', panel: '#9cb8d6', trim: '#ffffff', floor: '#d0ad80', floor2: '#ad8a5f', rug: '#34507e', rug2: '#7ec8e3', ceil: '#f5f9fd', art: 'chart', poster: 'chart' }
+};
+/* emplacements (centre x, bas y, largeur, hauteur) et positions en désordre (x, bas, rotation) */
+const SLOT_HOME = [[380, 645, 250, 400], [650, 648, 230, 280], [845, 330, 220, 160], [880, 800, 400, 240], [1330, 742, 170, 280], [1010, 245, 92, 92]];
+const SLOT_MESS = [[560, 905, -80], [700, 965, 14], [330, 975, -16], [985, 955, 9], [1440, 965, 72], [770, 985, 38]];
+const TYPE_HOME = { safe: [1450, 880, 170, 190] }, TYPE_MESS = { safe: [1290, 985, -12] };
+const ROOM_HOME = { investissement: { clock: [380, 230, 92, 92] } };
+const S = (w, h, body) => `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" aria-hidden="true" stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
+const BOOKS = ['#c8453c', '#3f6fb5', '#e3b23c', '#3f9a68', '#7d5ab5', '#e07b3a', '#6b4a32', '#d06a8c'];
+const DRAW = {
+  bookshelf() { let b = `<rect x="8" y="14" width="234" height="380" rx="6" fill="#8a5a37"/><rect x="22" y="30" width="206" height="352" fill="#6e4528" stroke-width="3"/><rect x="2" y="4" width="246" height="22" rx="5" fill="#a06b42"/>`;
+    for (let r = 0; r < 4; r++) { const y = 118 + r * 88; b += `<rect x="20" y="${y}" width="210" height="12" fill="#a06b42" stroke-width="3"/>`; let x = 28, k = r * 3;
+      while (x < 214) { const w = 15 + (k % 3) * 6, h = 58 + (k % 4) * 7; if (x + w > 222) break; const tilt = k % 7 === 5; b += `<rect x="${x}" y="${y - h}" width="${w}" height="${h}" rx="2" fill="${BOOKS[k % BOOKS.length]}" stroke-width="3" ${tilt ? `transform="rotate(-14 ${x + w} ${y})"` : ''}/><path d="M${x + 4} ${y - h + 10}h${w - 8}" stroke-width="2" opacity=".6"/>`; x += w + (tilt ? 12 : 3); k++; } }
+    return S(250, 400, b); },
+  cabinet() { let b = `<rect x="10" y="8" width="180" height="386" rx="8" fill="#8494ab"/><rect x="10" y="8" width="180" height="20" rx="6" fill="#9aa9be"/>`;
+    for (let i = 0; i < 4; i++) { const y = 38 + i * 89; b += `<rect x="24" y="${y}" width="152" height="78" rx="6" fill="#b9c5d4" stroke-width="3"/><rect x="78" y="${y + 14}" width="44" height="12" rx="6" fill="#eef2f6" stroke-width="3"/><rect x="74" y="${y + 40}" width="52" height="22" fill="#fffdf6" stroke-width="2.5"/><text x="100" y="${y + 57}" font-family="Nunito" font-weight="900" font-size="15" text-anchor="middle" fill="${INK}" stroke="none">${['A–F', 'G–M', 'N–S', 'T–Z'][i]}</text>`; }
+    return S(200, 400, b); },
+  boxes() { const box = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#d9a86c"/><path d="M${x} ${y + 16}h${w}" stroke-width="3"/><path d="M${x + w / 2} ${y}v16" stroke-width="3"/><rect x="${x + w / 2 - 34}" y="${y + h / 2 - 6}" width="68" height="30" fill="#fffdf6" stroke-width="3"/><text x="${x + w / 2}" y="${y + h / 2 + 16}" font-family="Nunito" font-weight="900" font-size="20" text-anchor="middle" fill="${INK}" stroke="none">${t}</text>`;
+    return S(230, 280, box(20, 166, 196, 110, '1929') + box(34, 72, 168, 96, '1987') + box(52, 4, 136, 70, '2008')); },
+  binders() { let b = `<rect x="8" y="10" width="214" height="266" rx="5" fill="#a9b6c6"/><rect x="20" y="22" width="190" height="242" fill="#8e9db0" stroke-width="3"/>`; const cols = ['#3f6fb5', '#c8453c', '#e3b23c', '#3f9a68', '#4a5b78'];
+    for (let r = 0; r < 3; r++) { const y = 96 + r * 82; b += `<rect x="18" y="${y}" width="194" height="10" fill="#c8d2de" stroke-width="3"/>`; for (let i = 0; i < 6; i++) b += `<rect x="${28 + i * 30}" y="${y - 66}" width="26" height="66" rx="3" fill="${cols[(i + r) % 5]}" stroke-width="3"/><circle cx="${41 + i * 30}" cy="${y - 20}" r="5" fill="#fffdf6" stroke-width="2"/>`; }
+    return S(230, 280, b); },
+  screens() { const scr = (y, col, up) => `<rect x="12" y="${y}" width="206" height="118" rx="10" fill="#2f3542"/><rect x="24" y="${y + 12}" width="182" height="94" rx="4" fill="#12202b" stroke-width="2.5"/><polyline points="${(up ? [100, 88, 92, 70, 76, 52, 44, 30] : [30, 46, 40, 62, 70, 84, 80, 96]).map((v, i) => (34 + i * 23) + ',' + (y + 12 + v * .9)).join(' ')}" fill="none" stroke="${col}" stroke-width="5"/>`;
+    return S(230, 300, `<rect x="104" y="150" width="22" height="130" fill="#4a4652"/><ellipse cx="115" cy="286" rx="62" ry="12" fill="#4a4652"/>` + scr(8, '#7ee08f', true) + scr(140, '#ff7b6b', false)); },
+  frame(bid) { const th = ROOM_THEME[bid]; let art;
+    if (th.art === 'ship') art = `<rect x="22" y="22" width="176" height="116" fill="#bfe0f2" stroke="none"/><path d="M22 110 Q60 100 110 112 T198 106 V138 H22Z" fill="#5d8fb8" stroke="none"/><path d="M70 104h80l-12 16h-56z" fill="#8a5a37" stroke-width="3"/><path d="M110 104V50M110 54l32 38h-32M110 60l-26 32h26" fill="#fffdf6" stroke-width="3"/><circle cx="168" cy="44" r="12" fill="#f6d36b" stroke-width="3"/>`;
+    else if (th.art === 'diploma') art = `<rect x="22" y="22" width="176" height="116" fill="#fffaf0" stroke="none"/><text x="110" y="58" font-family="Georgia" font-weight="700" font-size="20" text-anchor="middle" fill="${INK}" stroke="none">DIPLÔME</text><path d="M50 78h120M50 94h120M70 110h80" stroke-width="3" opacity=".55"/><circle cx="168" cy="118" r="14" fill="#c8453c" stroke-width="3"/>`;
+    else art = `<rect x="22" y="22" width="176" height="116" fill="#fffdf6" stroke="none"/><path d="M36 124V36M36 124h150" stroke-width="3"/><polyline points="40,118 70,104 96,108 124,84 150,70 182,40" fill="none" stroke="#2f9e63" stroke-width="6"/>`;
+    return S(220, 160, `<rect x="6" y="6" width="208" height="148" rx="6" fill="#e3b23c"/><rect x="18" y="18" width="184" height="124" fill="#fff" stroke-width="3"/>` + art + `<rect x="18" y="18" width="184" height="124" fill="none" stroke-width="3"/>`); },
+  desk(bid) { const it = BUILDINGS[bid].item; let top = '';
+    if (it === 'ticker') top = `<rect x="60" y="34" width="86" height="40" rx="6" fill="#8b6b3c"/><path d="M70 34 Q103 -8 136 34" fill="#d8ecf5" opacity=".85"/><path d="M146 60 q30 4 40 30 q6 18 30 20" fill="none" stroke="#fffdf6" stroke-width="10"/><path d="M146 60 q30 4 40 30 q6 18 30 20" fill="none" stroke-width="2"/>`;
+    else if (it === 'calc') top = `<rect x="60" y="30" width="62" height="44" rx="6" fill="#434a57"/><rect x="68" y="36" width="46" height="12" fill="#bfe3c4" stroke-width="2"/><rect x="140" y="44" width="96" height="30" fill="#fffdf6" transform="rotate(-6 188 60)"/><path d="M150 56h70M150 64h56" stroke-width="2" opacity=".5" transform="rotate(-6 188 60)"/>`;
+    else top = `<path d="M70 74h120l-12-60h-96z" fill="#2f3542"/><path d="M84 66h92l-9-44h-74z" fill="#7ec8e3" stroke-width="2.5"/><polyline points="92,56 110,48 128,52 146,36 162,30" fill="none" stroke="#2f9e63" stroke-width="4"/><rect x="56" y="72" width="148" height="8" rx="3" fill="#9aa6b8" stroke-width="3"/><rect x="250" y="46" width="34" height="28" rx="4" fill="#fffdf6"/><path d="M284 52q12 2 0 14" fill="none" stroke-width="3"/>`;
+    return S(400, 240, `<ellipse cx="200" cy="232" rx="190" ry="8" fill="${INK}" opacity=".18" stroke="none"/><rect x="34" y="96" width="22" height="134" fill="#6e4528"/><rect x="230" y="92" width="140" height="138" rx="4" fill="#9a6a42"/><rect x="244" y="108" width="112" height="50" rx="4" fill="#b07c4f" stroke-width="3"/><rect x="244" y="166" width="112" height="50" rx="4" fill="#b07c4f" stroke-width="3"/><circle cx="300" cy="133" r="6" fill="#e3b23c" stroke-width="2.5"/><circle cx="300" cy="191" r="6" fill="#e3b23c" stroke-width="2.5"/><rect x="14" y="78" width="372" height="22" rx="6" fill="#b07c4f"/>` + top); },
+  globe() { return S(170, 280, `<ellipse cx="85" cy="270" rx="56" ry="10" fill="#6e4528"/><path d="M85 262V168" stroke-width="10"/><path d="M85 262V168" stroke="#8a5a37" stroke-width="5"/><circle cx="85" cy="100" r="66" fill="#6aa8dc"/><path d="M48 70q20-14 36 0t20 30q-10 22-30 14t-26-44zM104 120q16-8 26 6q-6 20-22 20q-10-12-4-26zM100 50q14-6 24 8q-8 6-24-8z" fill="#7cc35a" stroke-width="3"/><path d="M85 22a80 80 0 0 1 0 156" fill="none" stroke="#e3b23c" stroke-width="8"/><path d="M85 22a80 80 0 0 1 0 156" fill="none" stroke-width="2.5"/>`); },
+  plant() { let l = ''; for (let i = 0; i < 9; i++) { const a = -150 + i * 15, r = 70 + (i % 3) * 14, x = 85 + Math.cos(a * Math.PI / 180) * r, y = 150 + Math.sin(a * Math.PI / 180) * r; l += `<path d="M85 160 Q${(85 + x) / 2 - 10} ${(160 + y) / 2} ${x} ${y} Q${(85 + x) / 2 + 14} ${(160 + y) / 2 + 12} 85 160z" fill="${i % 2 ? '#5fbe4a' : '#45983a'}" stroke-width="3"/>`; }
+    return S(170, 280, l + `<path d="M40 170h90l-12 102h-66z" fill="#d0613f"/><rect x="34" y="160" width="102" height="20" rx="5" fill="#e07a52"/>`); },
+  oak() { return S(170, 280, `<path d="M85 196V118M85 150l-26-22M85 136l24-20" stroke="#6b4429" stroke-width="12"/><path d="M85 196V118M85 150l-26-22M85 136l24-20" stroke="#8a5a37" stroke-width="6"/><circle cx="85" cy="84" r="56" fill="#6cc04a"/><circle cx="50" cy="104" r="32" fill="#5fae45"/><circle cx="122" cy="98" r="34" fill="#7cc95a"/><circle cx="72" cy="66" r="6" fill="#e3b23c" stroke-width="2"/><circle cx="112" cy="84" r="6" fill="#e3b23c" stroke-width="2"/><path d="M44 196h82l-10 76h-62z" fill="#d0613f"/><rect x="38" y="186" width="94" height="20" rx="5" fill="#e07a52"/>`); },
+  clock() { return S(92, 92, `<circle cx="46" cy="46" r="40" fill="#fffdf6"/><circle cx="46" cy="46" r="40" fill="none" stroke="#e3b23c" stroke-width="8"/><circle cx="46" cy="46" r="40" fill="none" stroke-width="3"/><path d="M46 46V24M46 46l14 8" stroke-width="5"/><circle cx="46" cy="46" r="4" fill="${INK}"/>`); },
+  safe() { return S(170, 190, `<rect x="8" y="10" width="154" height="172" rx="10" fill="#56677f"/><rect x="22" y="24" width="126" height="144" rx="6" fill="#6b7d96" stroke-width="3"/><circle cx="85" cy="90" r="30" fill="#c6d0dd"/><circle cx="85" cy="90" r="10" fill="#8494ab" stroke-width="3"/><path d="M85 60v10M115 90h-10M85 120v-10M55 90h10" stroke-width="3"/><rect x="128" y="76" width="12" height="30" rx="4" fill="#c6d0dd" stroke-width="3"/><rect x="18" y="182" width="24" height="8" fill="${INK}"/><rect x="128" y="182" width="24" height="8" fill="${INK}"/>`); }
+};
+/* décor de fond : murs, fenêtre, sol, tapis, lampe, porte */
+function roomBgSVG(bid) {
+  const t = ROOM_THEME[bid], wide = bid === 'investissement'; let s = `<svg viewBox="0 0 ${RW} ${RH}" width="${RW}" height="${RH}" aria-hidden="true" stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" preserveAspectRatio="none">
+  <defs><linearGradient id="rsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd0f0"/><stop offset="1" stop-color="#e3f3fb"/></linearGradient>
+  <linearGradient id="rlight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d8" stop-opacity=".55"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></linearGradient>
+  <pattern id="rstripe" width="64" height="10" patternUnits="userSpaceOnUse"><rect width="64" height="10" fill="${t.wall}" stroke="none"/><rect width="26" height="10" fill="${t.wall2}" stroke="none"/></pattern></defs>
+  <polygon points="0,0 ${RW},0 1370,60 230,60" fill="${t.ceil}"/>
+  <rect x="230" y="60" width="1140" height="580" fill="url(#rstripe)"/>
+  <polygon points="0,0 230,60 230,640 0,1000" fill="${t.side}"/><polygon points="${RW},0 1370,60 1370,640 ${RW},1000" fill="${t.side}"/>
+  <rect x="230" y="512" width="1140" height="128" fill="${t.panel}"/>`;
+  for (let x = 250; x < 1350; x += 140) s += `<rect x="${x}" y="530" width="116" height="90" rx="4" fill="none" stroke-width="3" opacity=".55"/>`;
+  s += `<polygon points="0,${1000 - 400} 230,${640 - 128} 230,640 0,1000" fill="${t.panel}" opacity=".9"/><polygon points="${RW},${1000 - 400} 1370,${640 - 128} 1370,640 ${RW},1000" fill="${t.panel}" opacity=".9"/>
+  <rect x="230" y="60" width="1140" height="20" fill="${t.trim}"/><rect x="230" y="626" width="1140" height="14" fill="${t.trim}"/><rect x="230" y="508" width="1140" height="10" fill="${t.trim}"/>
+  <path d="M230 60V640M1370 60V640" stroke-width="4"/>`;
+  /* fenêtre avec vue sur la ville */
+  const wx = wide ? 960 : 1080, ww = wide ? 380 : 240, wy = 140, wh = wide ? 360 : 320;
+  s += `<rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" fill="url(#rsky)"/>
+  <path d="M${wx + 10} ${wy + wh}V${wy + wh - 120}h40v-60h36v80h30v-150h44v150h26v-90h40v90h${ww - 226}V${wy + wh}z" fill="#c9d6e4" stroke-width="3" opacity=".9"/>
+  <ellipse cx="${wx + 60}" cy="${wy + 60}" rx="38" ry="16" fill="#fff" stroke-width="3"/>
+  <rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" fill="none" stroke="${t.trim}" stroke-width="16"/><rect x="${wx - 8}" y="${wy - 8}" width="${ww + 16}" height="${wh + 16}" fill="none" stroke-width="4"/>
+  <path d="M${wx + ww / 2} ${wy}V${wy + wh}M${wx} ${wy + wh * .45}H${wx + ww}" stroke="${t.trim}" stroke-width="12"/><path d="M${wx + ww / 2} ${wy}V${wy + wh}M${wx} ${wy + wh * .45}H${wx + ww}" stroke-width="2.5"/>
+  <rect x="${wx - 22}" y="${wy + wh + 6}" width="${ww + 44}" height="16" rx="4" fill="${t.trim}"/>`;
+  /* affiche fixe */
+  if (t.poster === 'news') s += `<g transform="rotate(-3 640 220)"><rect x="580" y="150" width="120" height="150" fill="#fbf6ea"/><text x="640" y="182" font-family="Georgia" font-weight="700" font-size="17" text-anchor="middle" fill="${INK}" stroke="none">LE JOURNAL</text><path d="M592 192h96" stroke-width="3"/><text x="640" y="226" font-family="Georgia" font-weight="900" font-size="26" text-anchor="middle" fill="#c8453c" stroke="none">KRACH !</text><text x="640" y="250" font-family="Georgia" font-weight="700" font-size="13" text-anchor="middle" fill="${INK}" stroke="none">24 octobre 1929</text><path d="M596 266h88M596 280h70" stroke-width="2.5" opacity=".5"/></g>`;
+  else if (t.poster === 'form') s += `<g transform="rotate(2 640 220)"><rect x="580" y="150" width="120" height="150" fill="#fffdf6"/><rect x="592" y="162" width="44" height="14" fill="#c8453c" stroke-width="2"/><text x="664" y="175" font-family="Nunito" font-weight="900" font-size="14" text-anchor="middle" fill="${INK}" stroke="none">n° 2042</text>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="592" y="${190 + i * 16}" width="96" height="10" fill="none" stroke-width="2"/>`).join('')}</g>`;
+  else s += `<g transform="rotate(-2 640 220)"><rect x="580" y="150" width="120" height="150" fill="#fffdf6"/><text x="640" y="176" font-family="Nunito" font-weight="900" font-size="14" text-anchor="middle" fill="${INK}" stroke="none">Intérêts composés</text><path d="M594 286V190M594 286h96" stroke-width="2.5"/><path d="M596 282 Q640 276 660 250 T688 192" fill="none" stroke="#2f9e63" stroke-width="5"/></g>`;
+  /* sol en lames, en perspective */
+  s += `<polygon points="230,640 1370,640 ${RW},1000 0,1000" fill="${t.floor}"/>`;
+  for (let x = 230; x <= 1370; x += 76) { const xf = 800 + (x - 800) * 1.818; s += `<path d="M${x} 640L${xf.toFixed(0)} 1000" stroke="${t.floor2}" stroke-width="3"/>`; }
+  [668, 704, 748, 802, 866, 940].forEach(y => { const xl = 230 - (y - 640) / 360 * 230, xr = 1370 + (y - 640) / 360 * 230; s += `<path d="M${xl.toFixed(0)} ${y}H${xr.toFixed(0)}" stroke="${t.floor2}" stroke-width="2.5" opacity=".7"/>`; });
+  s += `<path d="M230 640H1370" stroke-width="4"/><path d="M230 640L0 1000M1370 640L${RW} 1000" stroke-width="4"/>
+  <polygon points="${wx + 10},${640} ${wx + ww - 10},640 ${wx + ww + 120},1000 ${wx - 140},1000" fill="url(#rlight)" stroke="none"/>
+  <ellipse cx="830" cy="835" rx="360" ry="104" fill="${t.rug}"/><ellipse cx="830" cy="835" rx="300" ry="82" fill="none" stroke="${t.rug2}" stroke-width="10"/><ellipse cx="830" cy="835" rx="210" ry="56" fill="none" stroke="${t.rug2}" stroke-width="8"/><ellipse cx="830" cy="835" rx="360" ry="104" fill="none"/>`;
+  /* porte sur le mur de gauche (s'ouvre quand la maire arrive) */
+  s += `<g class="r-door"><polygon points="52,914 52,470 188,402 188,708" fill="${t.trim}"/><polygon points="66,900 66,488 176,430 176,712" fill="#2b2233" class="r-door-hole"/>
+  <g class="r-door-leaf"><polygon points="66,900 66,488 176,430 176,712" fill="#8a5a37"/><polygon points="82,850 82,530 160,494 160,690" fill="none" stroke-width="3" opacity=".55"/><circle cx="160" cy="610" r="7" fill="#e3b23c" stroke-width="3"/></g>
+  <g class="r-door-open"><polygon points="66,900 66,488 16,470 16,940" fill="#8a5a37"/><circle cx="28" cy="700" r="6" fill="#e3b23c" stroke-width="3"/></g></g>
+  <path d="M800 0V112" stroke-width="4"/><path d="M748 168h104l-22-56h-60z" fill="#f2d06b"/><ellipse cx="800" cy="170" rx="22" ry="9" fill="#fff6c8"/>
+  </svg>`;
+  return s;
+}
+let RM = null;
+const ROX_DOOR = [120, 900], ROX_IN = [430, 955], ACTOR_H = 560;
+function roomLayout() { if (!RM) return; const vw = innerWidth, vh = innerHeight, portrait = vw / vh < 1; let s, tx, ty;
+  if (portrait) { s = vw / 1060; tx = vw / 2 - 830 * s; ty = Math.max(56, vh * .08); } else { s = Math.max(vw / RW, vh / RH); tx = Math.min(0, Math.max(vw - RW * s, vw / 2 - 800 * s)); ty = Math.min(0, Math.max(vh - RH * s, (vh - RH * s) * .35)); }
+  RM.s = s; RM.tx = tx; RM.el.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${s.toFixed(4)})`; placeRoomBubble(); }
+function actorEl(id, x, base, h) { const [, , w0, h0] = PEOPLE[id].box, w = h * w0 / h0, d = document.createElement('div'); d.className = 'actor'; d.style.cssText = `left:${x - w / 2}px;top:${base - h}px;width:${w}px;height:${h}px;animation-delay:-${(Math.random() * 3).toFixed(2)}s`;
+  d.innerHTML = `<i class="shadow" style="left:${w * .18}px;width:${w * .64}px;top:${h - 24}px"></i><img src="${PEOPLE[id].img}" alt="${esc(PEOPLE[id].name)}">`; return { id, el: d, x, base, h, w }; }
+function moveActor(a, x, base, ms) { a.x = x; a.base = base; a.el.style.transition = ms ? `left ${ms}ms linear, top ${ms}ms linear` : 'none'; a.el.style.left = (x - a.w / 2) + 'px'; a.el.style.top = (base - a.h) + 'px'; }
+function actorAnim(a, cls, ms = 2200) { if (!a) return; const el = a.el; cls = 'is-' + cls; el.classList.remove('is-cheer', 'is-laugh', 'is-talk'); void el.offsetWidth; el.classList.add(cls); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove(cls), ms); }
+function itemTransform(it, on) { if (on) return 'none'; const [hx, hb] = it.home, [mx, mb, r] = it.mess; return `translate(${mx - hx}px,${mb - hb}px) rotate(${r}deg)`; }
+function buildRoom(bid) {
+  const meta = BUILDINGS[bid], b = getB(bid), r = room(bid), st = roomStats(bid), art = ROOM_ART[bid] || {}, el = $('#room'); el.innerHTML = '';
+  const bg = document.createElement('div'); bg.className = 'r-bg'; bg.innerHTML = art.bg ? `<img src="${esc(art.bg)}" alt="" width="${RW}" height="${RH}">` : roomBgSVG(bid); el.appendChild(bg);
+  const layer = document.createElement('div'); layer.className = 'r-items'; el.appendChild(layer);
+  const mk = (type, i) => { const home = (ROOM_HOME[bid] || {})[type] || TYPE_HOME[type] || SLOT_HOME[i], mess = TYPE_MESS[type] || SLOT_MESS[i], d = document.createElement('div'); d.className = 'r-item'; const [x, base, w, h] = home;
+    d.style.cssText = `left:${x - w / 2}px;top:${base - h}px;width:${w}px;height:${h}px;z-index:${Math.round(base)}`; d.innerHTML = ROOM_ART.items[type] ? `<img src="${esc(ROOM_ART.items[type])}" alt="">` : DRAW[type](bid); layer.appendChild(d); return { el: d, home, mess }; };
+  const items = [], papers = [];
+  b.chapters.forEach((c, i) => { const o = mk(meta.slots[i], i), done = !!r.done[c.id]; Object.assign(o, { id: c.id, done }); o.el.style.transform = itemTransform(o, done); if (!done) { o.el.style.zIndex = Math.round(o.mess[1]); o.el.classList.add('messy'); } items.push(o);
+    const ps = []; for (let k = 0; k < 5; k++) { const p = document.createElement('i'); p.className = 'r-paper'; const px = 260 + rand() * 1080, py = 690 + rand() * 280; p.style.cssText = `left:${px}px;top:${py}px;transform:rotate(${(rand() * 70 - 35).toFixed(0)}deg) scaleY(.55)`; p.hidden = done; layer.appendChild(p); ps.push(p); } papers.push(ps); });
+  meta.slots.slice(b.chapters.length).forEach((type, k) => { const o = mk(type, b.chapters.length + k); o.el.style.transform = 'none'; });
+  const host = actorEl(meta.mascot, 1135, 935, ACTOR_H), rox = actorEl('roxane', ROX_IN[0], ROX_IN[1], ACTOR_H + 20); host.el.style.zIndex = 935; rox.el.style.zIndex = 960; layer.appendChild(host.el); layer.appendChild(rox.el);
+  if (!st.bossReady) { rox.el.hidden = true; moveActor(rox, ROX_DOOR[0], ROX_DOOR[1], 0); }
+  const fx = document.createElement('div'); fx.className = 'r-fx'; el.appendChild(fx); const bub = document.createElement('div'); bub.className = 'r-bub'; el.appendChild(bub);
+  RM = { bid, el, items, papers, host, rox, roxIn: st.bossReady, fx, bub, s: 1, speaker: null }; updateMessLevel(); roomLayout();
+}
+function updateMessLevel() { if (!RM) return; const left = RM.items.filter(i => !i.done).length; RM.el.style.setProperty('--mess', RM.items.length ? (left / RM.items.length).toFixed(2) : 0); }
+function tidy(i, on) {
+  const it = RM.items[i]; if (!it) return; it.done = on; const e = it.el; e.classList.toggle('messy', !on); e.style.transition = on ? 'transform 1s cubic-bezier(.34,1.56,.64,1)' : 'transform .6s cubic-bezier(.5,0,.75,0)'; e.classList.add(on ? 'hop' : 'fall'); setTimeout(() => e.classList.remove('hop', 'fall'), 1000);
+  e.style.zIndex = Math.round(on ? it.home[1] : it.mess[1]); e.style.transform = itemTransform(it, on);
+  RM.papers[i].forEach((p, k) => { if (on) { p.classList.add('fly'); p.style.animationDelay = (k * .06) + 's'; setTimeout(() => { p.hidden = true; p.classList.remove('fly'); }, 1100); } else { p.hidden = false; p.classList.remove('fly'); } });
+  const [x, base] = on ? it.mess : it.home; puff(x, base - 30); updateMessLevel();
+  if (on) { actorAnim(RM.host, 'cheer'); sayRoom(RM.host, ['Bravo !', 'Bien joué !', 'Exactement !'][i % 3], 1.6); sfx('pop'); setTimeout(() => { if (RM) { sparkle(it.home[0], it.home[1] - it.home[3] / 2); sfx('ding'); } }, 900); } else sfx('thud');
+}
+function fxEl(cls, x, y, css) { const d = document.createElement('i'); d.className = cls; d.style.cssText = `left:${x}px;top:${y}px;` + (css || ''); RM.fx.appendChild(d); setTimeout(() => d.remove(), 3200); return d; }
+function puff(x, y) { for (let i = 0; i < 10; i++) { const a = rand() * 6.283, d = 40 + rand() * 60; fxEl('fx-puff', x + (rand() - .5) * 80, y + (rand() - .5) * 30, `--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(-30 - rand() * 50).toFixed(0)}px;width:${50 + rand() * 40}px;height:${50 + rand() * 40}px`); } }
+function sparkle(x, y) { for (let i = 0; i < 12; i++) { const a = rand() * 6.283, d = 90 + rand() * 80; fxEl('fx-star', x, y, `--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d - 60).toFixed(0)}px;animation-delay:${(rand() * .15).toFixed(2)}s`); } }
+function confetti() { const cols = ['#f2b632', '#2f9e63', '#3570d4', '#d0302a', '#ffffff']; for (let i = 0; i < 80; i++) fxEl('fx-conf', 300 + rand() * 1000, -40 - rand() * 200, `background:${cols[i % 5]};--dx:${((rand() - .5) * 300).toFixed(0)}px;--r:${(rand() * 900).toFixed(0)}deg;animation-duration:${(2 + rand() * 1.2).toFixed(2)}s;animation-delay:${(rand() * .5).toFixed(2)}s`); }
+function setDoor(open) { if (RM) RM.el.classList.toggle('door-open', open); }
+function roxaneEnters() { if (!RM || RM.roxIn) return; RM.roxIn = true; const a = RM.rox; flash('La maire entre dans la pièce…', 'storm'); sfx('thud'); setDoor(true); moveActor(a, ROX_DOOR[0], ROX_DOOR[1], 0); a.el.hidden = false; a.el.classList.add('walk', 'enter');
+  requestAnimationFrame(() => requestAnimationFrame(() => moveActor(a, ROX_IN[0], ROX_IN[1], 1500))); setTimeout(() => { if (!RM) return; a.el.classList.remove('walk', 'enter'); setDoor(false); }, 1550);
+  setTimeout(() => { if (RM && RM.roxIn) { sayRoom(RM.rox, 'Tiens donc, tout est rangé. Voyons si ça résiste à un contrôle.', 4, 'storm'); roomPanel(); } }, 1700); }
+function roxaneLeaves() { if (!RM || !RM.roxIn) return; RM.roxIn = false; const a = RM.rox; setDoor(true); a.el.classList.add('walk'); moveActor(a, ROX_DOOR[0], ROX_DOOR[1], 1400); a.el.classList.add('leave');
+  setTimeout(() => { if (!RM) return; a.el.hidden = true; a.el.classList.remove('walk', 'leave'); setDoor(false); }, 1450); }
+function roxanePresent() { if (!RM || RM.roxIn) return; RM.roxIn = true; moveActor(RM.rox, ROX_IN[0], ROX_IN[1], 0); RM.rox.el.hidden = false; }
+/* bulle au-dessus d'un personnage de la pièce */
+function sayRoom(a, text, dur = 3, cls = '') { if (!RM) return; actorAnim(a, 'talk', Math.min(dur, 2) * 1000); const b = RM.bub; b.textContent = text; b.className = 'r-bub cbub ' + cls; b.hidden = false; RM.speaker = a; placeRoomBubble(); clearTimeout(sayRoom.t); sayRoom.t = setTimeout(() => { if (RM) { RM.bub.hidden = true; RM.speaker = null; } }, dur * 1000); }
+function placeRoomBubble() { if (!RM || !RM.speaker) return; const a = RM.speaker, b = RM.bub, half = (b.offsetWidth / 2 + 12) / RM.s, l = -(RM.tx || 0) / RM.s + half, r = (innerWidth - (RM.tx || 0)) / RM.s - half;
+  b.style.left = (l < r ? Math.max(l, Math.min(r, a.x)) : (l + r) / 2) + 'px'; b.style.top = (a.base - a.h + 40) + 'px'; b.style.transform = `translate(-50%,-100%) scale(${(1 / RM.s).toFixed(3)})`; }
+
+/* =====================================================================
+   BOURSE (dans la tour de Théo) — simulation réaliste
+   Vraies valeurs (CAC 40, ETF, une action US), prix de départ proches des
+   ordres de grandeur réels puis simulés : séances 9h00–17h30 accélérées,
+   volatilités et corrélations par secteur, écart achat/vente, frais de
+   courtage, dividendes (le cours baisse du montant détaché), actualités,
+   krachs décrétés par la maire. Aucun cours n'est réel, aucun argent réel.
+   ===================================================================== */
+const ASSETS = [
+  { sym: 'WLD', name: 'ETF MSCI World', sector: 'ETF · 1 500 entreprises de 23 pays', p0: 31, mu: .07, vol: .15, beta: 1, sec: 'etf', div: 0, spread: .001 },
+  { sym: 'CAC', name: 'ETF CAC 40', sector: 'ETF · 40 grandes valeurs françaises', p0: 76, mu: .06, vol: .17, beta: 1, sec: 'etf', div: 0, spread: .001 },
+  { sym: 'SPX', name: 'ETF S&P 500', sector: 'ETF · 500 entreprises américaines', p0: 48, mu: .08, vol: .16, beta: .95, sec: 'tech', div: 0, spread: .001 },
+  { sym: 'MC', name: 'LVMH', sector: 'Luxe', p0: 640, mu: .08, vol: .28, beta: 1.15, sec: 'lux', div: .02, every: 126, spread: .0008 },
+  { sym: 'TTE', name: 'TotalEnergies', sector: 'Énergie', p0: 57, mu: .05, vol: .22, beta: .8, sec: 'nrj', div: .055, every: 63, spread: .0008 },
+  { sym: 'AI', name: 'Air Liquide', sector: 'Gaz industriels', p0: 170, mu: .07, vol: .17, beta: .7, sec: 'ind', div: .018, every: 252, spread: .0008 },
+  { sym: 'AIR', name: 'Airbus', sector: 'Aéronautique', p0: 160, mu: .08, vol: .27, beta: 1.15, sec: 'ind', div: .012, every: 252, spread: .0008 },
+  { sym: 'SAN', name: 'Sanofi', sector: 'Santé', p0: 92, mu: .05, vol: .18, beta: .5, sec: 'sante', div: .04, every: 252, spread: .0008 },
+  { sym: 'BNP', name: 'BNP Paribas', sector: 'Banque', p0: 62, mu: .06, vol: .26, beta: 1.25, sec: 'banque', div: .07, every: 252, spread: .0008 },
+  { sym: 'ORA', name: 'Orange', sector: 'Télécoms', p0: 10.5, mu: .03, vol: .16, beta: .5, sec: 'tel', div: .07, every: 126, spread: .0015 },
+  { sym: 'STLAM', name: 'Stellantis', sector: 'Automobile', p0: 11.4, mu: .03, vol: .36, beta: 1.3, sec: 'auto', div: .05, every: 252, spread: .0015 },
+  { sym: 'NVDA', name: 'Nvidia', sector: 'Semi-conducteurs (États-Unis)', p0: 120, mu: .15, vol: .5, beta: 1.5, sec: 'tech', div: 0, spread: .001 }
+];
+const HIST_LEN = 260, TICK_MS = 2000, SESSION_TICKS = 34, CLOSED_TICKS = 3, FEE_RATE = .002, FEE_MIN = .5, TAX_RATE = .3;
+const SECTORS = ['etf', 'tech', 'lux', 'nrj', 'ind', 'sante', 'banque', 'tel', 'auto'];
+const NEWS = {
+  up: ['{n} : résultats trimestriels meilleurs que prévu', '{n} relève ses objectifs annuels', '{n} : un gros contrat signé', 'Les analystes recommandent d’acheter {n}'],
+  down: ['{n} : résultats décevants', '{n} abaisse ses prévisions', '{n} : enquête des autorités de la concurrence', '{n} : un grand client part chez un concurrent'],
+  macro: ['La BCE laisse ses taux inchangés', 'Inflation plus faible que prévu en zone euro', 'Chiffres de l’emploi américain solides', 'Tensions commerciales : les marchés hésitent']
+};
+function weekdayAfter(d, n) { const x = new Date(d); while (n > 0) { x.setDate(x.getDate() + 1); if (x.getDay() % 6) n--; } return x; }
+function weekdayBefore(d, n) { const x = new Date(d); while (n > 0) { x.setDate(x.getDate() - 1); if (x.getDay() % 6) n--; } return x; }
+/* un pas de cours corrélé : facteur marché + facteur sectoriel + part propre au titre */
+function assetReturn(a, M, z, dt, extra) { const wm = Math.min(.82, a.beta * .55), ws = a.sec === 'etf' ? 0 : .35, wi = Math.sqrt(Math.max(.05, 1 - wm * wm - ws * ws)), v = a.vol * Math.sqrt(M.st[a.sym]) * (M.crash ? 2.2 : 1);
+  const e = wm * z.m + ws * (z.s[a.sec] || 0) + wi * z.i(); return (a.mu - .5 * v * v) * dt + v * Math.sqrt(dt) * e + extra * (a.sec === 'etf' ? 1 : a.beta); }
+function factors(rnd) { const s = {}; SECTORS.forEach(k => s[k] = gauss(rnd)); return { m: gauss(rnd), s, i: () => gauss(rnd) }; }
+function initMarket() {
+  const rnd = mulberry(20260), today = new Date(); today.setHours(0, 0, 0, 0); if (!(today.getDay() % 6)) today.setDate(today.getDate() + (today.getDay() === 6 ? 2 : 1));
+  const M = { v: 2, day: 0, date: weekdayBefore(today, 1).toISOString(), tick: SESSION_TICKS + CLOSED_TICKS, hist: {}, intra: {}, st: {}, crash: null, rebound: 0, hold: {}, sel: 'WLD', qty: 1, realized: 0, fees: 0, divs: 0, news: [] };
+  ASSETS.forEach(a => { M.hist[a.sym] = [a.p0]; M.st[a.sym] = 1; });
+  for (let i = 0; i < HIST_LEN - 1; i++) { const z = factors(rnd); ASSETS.forEach(a => { const h = M.hist[a.sym]; h.push(+(h[h.length - 1] * Math.exp(assetReturn(a, M, z, 1 / 252, 0))).toFixed(2)); M.st[a.sym] = Math.min(3, Math.max(.5, .94 * M.st[a.sym] + .06 * z.m * z.m)); }); }
+  /* recaler la dernière clôture sur le prix de départ réaliste */
+  ASSETS.forEach(a => { const h = M.hist[a.sym], k = a.p0 / h[h.length - 1]; M.hist[a.sym] = h.map(p => +(p * k).toFixed(2)); M.intra[a.sym] = [a.p0]; });
+  return M;
+}
+function hasHoldings() { const M = P.market; return M && Object.values(M.hold).some(x => x.q > 0); }
+function onCrashStart() { toast(pimg('roxane', 'ti'), 'Décret de la maire : krach en cours à la bourse !', 'storm'); setStorm(true); sfx('boom'); if (mode === 'city') { charAnim('roxane', 'laugh'); if (!selected && !modalOpen && !ovOpen) sayCity('roxane', 'Ha ! Voyons qui est prêt maintenant !', 3.5, 'storm'); } }
+function onCrashEnd(held) { setStorm(false); toast(pimg('roxane', 'ti'), 'Fin du krach. Les cours reprennent lentement.', 'storm'); if (held && hasHoldings()) award('krach'); }
+const marketOpen = M => M.tick < SESSION_TICKS;
+const prevClose = sym => { const h = P.market.hist[sym]; return h[h.length - 1]; };
+const priceOf = sym => { const t = P.market.intra[sym]; return t[t.length - 1]; };
+const portfolioValue = () => Object.entries(P.market.hold).reduce((s, [k, v]) => s + v.q * priceOf(k), 0);
+const portfolioCost = () => Object.values(P.market.hold).reduce((s, v) => s + v.cost, 0);
+function pushNews(M, txt, sym, chg, live) { M.news.unshift({ txt, sym, chg, d: M.date, t: M.tick }); M.news = M.news.slice(0, 6); if (live && ovOpen !== 'market' && sym && M.hold[sym] && M.hold[sym].q > 0) toast(pimg('theo', 'ti'), txt + ' (' + pct(chg) + ')'); }
+/* ouverture d'une nouvelle séance : clôture d'hier archivée, écart de nuit, dividendes, krach éventuel */
+function openSession(M, rnd, live) {
+  ASSETS.forEach(a => { const h = M.hist[a.sym]; h.push(priceOf.call(null, a.sym)); if (h.length > HIST_LEN) h.shift(); });
+  M.date = weekdayAfter(new Date(M.date), 1).toISOString(); M.day++; M.tick = 0;
+  let extra = 0;
+  if (M.crash) { extra = M.crash.shock; M.crash.left--; if (M.crash.left <= 0) { const held = M.crash.held; M.crash = null; M.rebound = 20; if (live) onCrashEnd(held); } }
+  else if (rnd() < 1 / 220) { M.crash = { left: 4 + Math.floor(rnd() * 4), shock: -(.02 + rnd() * .02), held: live && hasHoldings() }; extra = M.crash.shock; if (live) onCrashStart(); }
+  if (M.rebound > 0) { extra += .004; M.rebound--; }
+  const z = factors(rnd);
+  ASSETS.forEach(a => { let p = prevClose(a.sym) * Math.exp(assetReturn(a, M, z, .25 / 252, extra * .5));
+    if (a.div && M.day % a.every === ASSETS.indexOf(a) % a.every) { const amt = +(prevClose(a.sym) * a.div * a.every / 252).toFixed(2); p -= amt; const h = M.hold[a.sym];
+      if (h && h.q > 0) { const got = +(amt * h.q).toFixed(2); M.divs += got; addCoins(got); if (live) toast(icoCoin(), `Dividende ${a.name} : +${fmt(got)} pièces (${fmt(amt)} par action)`); }
+      pushNews(M, `${a.name} détache un dividende de ${fmt(amt)} : le cours baisse d’autant`, a.sym, -amt / prevClose(a.sym), false); }
+    M.intra[a.sym] = [+Math.max(.5, p).toFixed(2)]; });
+  M.openExtra = extra;
+}
+function stepMarket(M, rnd, live) {
+  if (!marketOpen(M)) { M.tick++; if (M.tick >= SESSION_TICKS + CLOSED_TICKS) openSession(M, rnd, live); return; }
+  const z = factors(rnd), dt = 1 / (252 * SESSION_TICKS), extra = (M.openExtra || 0) / SESSION_TICKS;
+  let news = null; if (rnd() < 1 / 45) { const a = ASSETS[Math.floor(rnd() * ASSETS.length)]; if (a.sec !== 'etf') { const up = rnd() < .52, chg = (up ? 1 : -1) * (.02 + rnd() * .045); news = { a, chg, txt: (up ? NEWS.up : NEWS.down)[Math.floor(rnd() * 4)].replace('{n}', a.name) }; } }
+  else if (rnd() < 1 / 70) { const up = rnd() < .5; z.m += up ? 2.5 : -2.5; pushNews(M, NEWS.macro[Math.floor(rnd() * NEWS.macro.length)], null, up ? .006 : -.006, live); }
+  ASSETS.forEach(a => { const t = M.intra[a.sym]; let r = assetReturn(a, M, z, dt, extra); if (news && news.a === a) r += news.chg; t.push(+Math.max(.5, t[t.length - 1] * Math.exp(r)).toFixed(2)); M.st[a.sym] = Math.min(3, Math.max(.5, .995 * M.st[a.sym] + .005 * z.m * z.m)); });
+  if (news) pushNews(M, news.txt, news.a.sym, news.chg, live);
+  M.tick++;
+}
+function forceCrash() { const M = P.market; if (M.crash) return; M.crash = { left: 5, shock: -.03, held: hasHoldings() }; M.openExtra = (M.openExtra || 0) - .03; onCrashStart(); }
+const clockOf = M => { if (!marketOpen(M)) return 'Clôture'; const m = 9 * 60 + M.tick * 15; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const dateOf = M => new Date(M.date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+const feeOf = amt => Math.max(FEE_MIN, +(amt * FEE_RATE).toFixed(2));
+const quote = (a, side) => +(priceOf(a.sym) * (1 + (side === 'buy' ? 1 : -1) * a.spread / 2)).toFixed(2);
+function lineChart(vals, w, h, opts = {}) {
+  const pad = opts.labels ? { l: 4, r: 52, t: 10, b: 18 } : { l: 2, r: 2, t: 3, b: 3 }, min = Math.min(...vals), max = Math.max(...vals), span = (max - min) || 1;
+  const X = i => pad.l + i / Math.max(1, vals.length - 1) * (w - pad.l - pad.r), Y = v => pad.t + (1 - (v - min) / span) * (h - pad.t - pad.b), col = vals[vals.length - 1] >= (opts.ref != null ? opts.ref : vals[0]) ? '#2f9e63' : '#d23a2b';
+  const pts = vals.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' '); let s = `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">`;
+  if (opts.labels) { [max, (max + min) / 2, min].forEach(v => { s += `<path d="M${pad.l} ${Y(v).toFixed(1)} H${w - pad.r}" stroke="#e4dccf" stroke-width="1"/><text x="${w - pad.r + 6}" y="${(Y(v) + 4).toFixed(1)}" font-family="Nunito" font-weight="800" font-size="11" fill="#7a6448">${fmt(v)}</text>`; });
+    s += `<text x="${pad.l}" y="${h - 3}" font-family="Nunito" font-weight="800" font-size="11" fill="#7a6448">${esc(opts.from || '')}</text><text x="${w - pad.r}" y="${h - 3}" text-anchor="end" font-family="Nunito" font-weight="800" font-size="11" fill="#7a6448">${esc(opts.to || '')}</text><polygon points="${X(0).toFixed(1)},${h - pad.b} ${pts} ${X(vals.length - 1).toFixed(1)},${h - pad.b}" fill="${col}" opacity=".12"/>`; }
+  s += `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${opts.labels ? 2.4 : 1.8}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if (opts.labels) s += `<circle cx="${X(vals.length - 1).toFixed(1)}" cy="${Y(vals[vals.length - 1]).toFixed(1)}" r="4.5" fill="${col}" stroke="#4a2e12" stroke-width="2"/>`;
+  return s + '</svg>';
+}
+const THEO_TIPS = ['Un seul titre, c’est un seul pari. Un ETF MSCI World, c’est 1 500 entreprises d’un coup.', 'Regarde le prix d’achat et le prix de vente : l’écart entre les deux, c’est le « spread ».', 'Les frais de courtage ont un minimum : sur un tout petit ordre, ils pèsent lourd.', 'Le jour où une action détache son dividende, son cours baisse du même montant. Ce n’est pas une perte.', 'Quand la maire décrète un krach, ne vends pas dans la panique. Moi, je l’ai fait en 2020…', 'Les plus-values réalisées sont imposées (flat tax de 30 % sur un compte-titres). Inès t’expliquera le PEA.', 'Une bonne nouvelle peut faire bondir un titre de 5 % en un quart d’heure. Et l’inverse aussi.'];
+function renderMarket() {
+  const M = P.market, sel = ASSETS.find(a => a.sym === M.sel) || ASSETS[0], val = portfolioValue(), cost = portfolioCost(), pl = val - cost, open = marketOpen(M);
+  const list = ASSETS.map(a => { const p = priceOf(a.sym), pc = prevClose(a.sym), c = p / pc - 1; return `<button class="asset ${a.sym === sel.sym ? 'sel' : ''}" data-act="msel" data-s="${a.sym}"><span style="min-width:0"><b>${esc(a.name)}</b><small>${a.sym} · ${esc(a.sector)}</small></span>${lineChart(M.intra[a.sym].length > 1 ? M.intra[a.sym] : M.hist[a.sym].slice(-20), 90, 30, { ref: pc })}<span class="px">${fmt(p)}<br><span class="${c >= 0 ? 'up' : 'down'}">${pct(c)}</span></span></button>`; }).join('');
+  const h = M.hist[sel.sym], p = priceOf(sel.sym), pc = prevClose(sel.sym), dchg = p / pc - 1, y6 = p / h[Math.max(0, h.length - 126)] - 1, hold = M.hold[sel.sym] || { q: 0, cost: 0 }, q = M.qty;
+  const ask = quote(sel, 'buy'), bid = quote(sel, 'sell'), buyAmt = +(ask * q).toFixed(2), sellAmt = +(bid * q).toFixed(2), buyFee = feeOf(buyAmt), sellFee = feeOf(sellAmt), tip = THEO_TIPS[Math.floor(M.day / 3) % THEO_TIPS.length];
+  const chart = h.slice(-125).concat([p]), news = M.news.length ? M.news.map(n => `<li><span class="${n.chg >= 0 ? 'up' : 'down'}">${n.chg >= 0 ? '▲' : '▼'}</span> ${esc(n.txt)}</li>`).join('') : '<li class="fine">Pas encore d’actualité aujourd’hui.</li>';
+  openOverlay('market', `<div class="ovin parch">
+    <div class="ovhead"><button class="btn sm sec" data-act="ovclose">← Retour à la place</button><h1>La bourse de Théo</h1><span class="chip ${open ? 'go' : ''}">${esc(dateOf(M))} · ${clockOf(M)}${open ? ' · séance en cours' : ' · marché fermé'}</span></div>
+    ${M.crash ? `<div class="tipbox storm">${pimg('roxane')}<div><b>Krach décrété par la maire.</b> Tous les cours tremblent. Garde ton sang-froid : vendre maintenant, c'est souvent vendre au plus bas.</div></div>` : `<div class="tipbox">${pimg('theo')}<div><b>Théo :</b> ${esc(tip)}</div></div>`}
+    <div class="mkt-sum"><div class="kpi"><small>Pièces disponibles</small><b>${fmt(P.coins)}</b></div><div class="kpi"><small>Valeur du portefeuille</small><b>${fmt(val)}</b></div><div class="kpi"><small>Plus ou moins-value latente</small><b class="${pl >= 0 ? 'up' : 'down'}">${cost ? (pl >= 0 ? '+' : '') + fmt(pl) : '0,00'}</b></div></div>
+    <div class="mkt-grid"><div class="assets">${list}</div>
+      <div class="panel"><div class="plate-row"><div><h3 style="font-size:20px">${esc(sel.name)}</h3><span class="fine">${sel.sym} · ${esc(sel.sector)}${sel.div ? ` · dividende ≈ ${fmt(sel.div * 100, 1)} %/an` : ' · pas de dividende'}</span></div><div class="px" style="font-size:20px">${fmt(p)}<br><span class="${dchg >= 0 ? 'up' : 'down'}" style="font-size:13px">${pct(dchg)} aujourd’hui · ${pct(y6)} sur 6 mois</span></div></div>
+        <div class="chartbox">${lineChart(chart, 520, 200, { labels: true, from: 'il y a 6 mois', to: open ? 'maintenant' : 'clôture' })}</div>
+        <div class="quote"><span>Achat (ask) <b>${fmt(ask)}</b></span><span>Vente (bid) <b>${fmt(bid)}</b></span><span>Écart <b>${fmt(sel.spread * 100, 2)} %</b></span></div>
+        <div class="plate-row"><span>Tu détiens : ${plur(hold.q, 'titre')}</span><span>${hold.q ? `Prix de revient : ${fmt(hold.cost / hold.q)}` : ''}</span></div>
+        <div class="stepper" style="margin-top:8px"><button class="btn sm sec" data-act="mqty" data-d="-1" aria-label="Un de moins">−</button><output aria-live="polite">${q}</output><button class="btn sm sec" data-act="mqty" data-d="1" aria-label="Un de plus">+</button><button class="btn sm sec" data-act="mqtyset" data-v="5">×5</button><button class="btn sm sec" data-act="mqtyset" data-v="10">×10</button></div>
+        <div class="row"><button class="btn go" data-act="buy" ${!open || buyAmt + buyFee > P.coins ? 'disabled' : ''}>Acheter · ${fmt(buyAmt + buyFee)}</button><button class="btn storm" data-act="sell" ${!open || hold.q < q ? 'disabled' : ''}>Vendre · ${fmt(sellAmt - sellFee)}</button></div>
+        <p class="fine" style="margin:6px 0 0">${open ? `Frais de courtage inclus : ${fmt(buyFee)} à l’achat, ${fmt(sellFee)} à la vente (0,2 %, minimum 0,50).` : 'Le marché est fermé : les ordres reprennent à l’ouverture, à 9h00.'}</p>
+        <div class="fisc"><span>Plus-values réalisées <b class="${M.realized >= 0 ? 'up' : 'down'}">${fmt(M.realized)}</b></span><span>Flat tax estimée (30 %) <b>${fmt(Math.max(0, M.realized) * TAX_RATE)}</b></span><span>Dividendes reçus <b>${fmt(M.divs)}</b></span><span>Frais payés <b>${fmt(M.fees)}</b></span></div>
+        <h3 style="font-size:16px;margin-top:12px">Fil d’actualité</h3><ul class="newsfeed">${news}</ul>
+        <p class="fine" style="margin:8px 0 0">Simulation : vraies entreprises et vrais mécanismes (séances 9h–17h30, écart achat/vente, frais, dividendes, impôt), mais les cours sont simulés à partir d’ordres de grandeur réels. Une séance dure environ ${Math.round((SESSION_TICKS + CLOSED_TICKS) * TICK_MS / 1000)} secondes. Aucun argent réel n’est en jeu.</p></div></div></div>`);
+}
+function trade(side) { const M = P.market, a = ASSETS.find(x => x.sym === M.sel), sym = a.sym, q = M.qty, h = M.hold[sym] || (M.hold[sym] = { q: 0, cost: 0 }); if (!marketOpen(M)) return;
+  if (side === 'buy') { const px = quote(a, 'buy'), amt = +(px * q).toFixed(2), fee = feeOf(amt); if (amt + fee > P.coins) return; addCoins(-(amt + fee)); M.fees += fee; h.cost = +(h.cost + amt + fee).toFixed(2); h.q += q; award('premier'); if (Object.values(M.hold).filter(x => x.q > 0).length >= 3) award('diversifie'); toast(icoCoin(), `Achat : ${q} ${sym} à ${fmt(px)} (+ ${fmt(fee)} de frais)`); }
+  else { if (h.q < q) return; const px = quote(a, 'sell'), amt = +(px * q).toFixed(2), fee = feeOf(amt), avg = h.cost / h.q, net = amt - fee; addCoins(net); M.fees += fee; M.realized = +(M.realized + net - avg * q).toFixed(2); h.cost = +(h.cost - avg * q).toFixed(2); h.q -= q; if (h.q === 0) h.cost = 0; if (net > avg * q) award('plusvalue'); toast(icoCoin(), `Vente : ${q} ${sym} à ${fmt(px)} (− ${fmt(fee)} de frais)`); }
+  sfx('pop'); save(true); renderMarket(); }
+/* bandeau lumineux qui fait défiler les cours sur la tour de Théo */
+function updateTicker() { const tr = $('#tickerTrack'); if (!tr || !P.market) return; const M = P.market;
+  const items = ASSETS.map(a => { const p = priceOf(a.sym), c = p / prevClose(a.sym) - 1; return `<span class="tk"><b>${a.sym}</b> ${fmt(p)} <i class="${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '▲' : '▼'} ${pct(c)}</i></span>`; }).join('');
+  const state = `<span class="tk st">${marketOpen(M) ? '● ' + clockOf(M) : '○ CLÔTURE'}</span>`;
+  tr.innerHTML = `<div>${state}${items}</div><div aria-hidden="true">${state}${items}</div>`; }
+
+/* =====================================================================
+   INTERFACE : feuille, fenêtres, panneaux
+   ===================================================================== */
+const sheet = $('#sheet'), banner = $('#banner'), portraitEl = $('#portrait');
+function showSheet(html, who, cls = '') { sheet.className = 'sheet parch ' + cls; sheet.innerHTML = html; sheet.hidden = false; $('#nav').hidden = true; if (who && portraits[who]) { portraitEl.style.backgroundImage = `url(${portraits[who]})`; portraitEl.hidden = false; requestAnimationFrame(placePortrait); } else portraitEl.hidden = true; }
+function placePortrait() { if (sheet.hidden || portraitEl.hidden) return; const r = sheet.getBoundingClientRect(); portraitEl.style.left = (r.left + 14) + 'px'; portraitEl.style.top = (r.top - 40) + 'px'; }
+sheet.addEventListener('animationend', placePortrait); addEventListener('resize', placePortrait);
+function hideSheet() { sheet.hidden = true; portraitEl.hidden = true; $('#nav').hidden = mode !== 'city'; }
+function flash(text, cls = '') { banner.textContent = text; banner.className = 'banner ' + cls; banner.hidden = false; clearTimeout(flash.t); flash.t = setTimeout(() => banner.hidden = true, 2800); }
+function fadeThen(cb) { const f = $('#fade'); f.classList.add('on'); setTimeout(() => { cb(); setTimeout(() => f.classList.remove('on'), 60); }, reduce ? 0 : 360); }
+const nameTag = (id, title) => `<div class="nametag"><div class="who">${esc(PEOPLE[id].name)} · ${esc(PEOPLE[id].role)}</div><h2>${esc(title)}</h2></div>`;
+function openModal(kind, html, cls = '') { modalOpen = kind; const md = $('#modal'); md.innerHTML = `<div class="card-p parch ${cls}" role="dialog" aria-modal="true">${html}</div>`; md.hidden = false; const f = md.querySelector('[data-focus]') || md.querySelector('button'); if (f) f.focus({ preventScroll: true }); }
+function closeModal() { stopTimer(); modalOpen = null; $('#modal').hidden = true; $('#modal').innerHTML = ''; }
+function openOverlay(kind, html) { const first = ovOpen !== kind; ovOpen = kind; const ov = $('#ov'), y = ov.scrollTop; ov.innerHTML = html; ov.hidden = false; ov.scrollTop = first ? 0 : y; $('#nav').hidden = true; sheet.hidden = true; portraitEl.hidden = true; }
+function closeOverlay() { ovOpen = null; $('#ov').hidden = true; $('#ov').innerHTML = ''; if (mode === 'city') { if (selected) selectBuilding(selected, true); else $('#nav').hidden = false; } else if (RM) roomPanel(); }
+function closePop() { $('#amb').hidden = true; document.querySelector('[data-act=amb]').setAttribute('aria-expanded', 'false'); }
+
+/* ---------- place : fiches des bâtiments ---------- */
+function selectBuilding(id, quiet) {
+  selected = id; stopIdx = ORDER.indexOf(id); cam.zoom = 1; aimCamera(); updateRibbon(); Object.values(charEls).forEach(e => e.classList.remove('sel')); const m = BUILDINGS[id].mascot; charEls[m].classList.add('sel');
+  if (!quiet) { sfx('pop'); charAnim(m, id === 'crises' ? 'laugh' : 'cheer'); }
+  const close = `<button class="x" data-act="back" aria-label="Fermer">×</button>`;
+  if (id === 'crises') { openFinalSheet(quiet); return; }
+  const b = getB(id), s = roomStats(id), pctDone = s.total ? Math.round(s.done / s.total * 100) : 0;
+  if (!quiet) setTimeout(() => { if (selected === id) sayCity(m, b.welcome, 6); }, 350);
+  const chip = s.protectedRoom ? '<span class="chip go">Protégée</span>' : s.bossReady ? '<span class="chip storm">Contrôle de la maire</span>' : s.redo ? '<span class="chip storm">À re-ranger</span>' : s.done ? '<span class="chip blue">Rangement en cours</span>' : '<span class="chip">En désordre</span>';
+  showSheet(close + nameTag(m, b.name) + `<p style="margin-bottom:2px">Dans cette maison, tu vas apprendre :</p><ul class="dia">${b.intro.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <div class="plate-row" style="margin-top:8px"><span>${s.done}/${s.total} chapitres rangés</span>${chip}</div><div class="meter"><i style="width:${pctDone}%"></i></div>
+    <div class="row end"><button class="btn sec" data-act="back">Retour à la place</button>${id === 'investissement' ? '<button class="btn blue" data-act="market">Ouvrir la bourse</button>' : ''}<button class="btn go" data-act="enter" data-focus>Entrer dans la pièce</button></div>`, m);
+}
+const FINAL_LINES = ['Tu as rangé trois maisons ? Charmant. Le contrôle final, lui, ne pardonne rien.', 'Mes arrêtés ne sont pas des punitions. Ce sont des leçons. Tu devrais me remercier.', 'Cette ville tient debout grâce à moi. Prouve-moi qu’elle peut tenir sans moi.'];
+function openFinalSheet(quiet) {
+  const ready = finalReady(), won = P.final.wins > 0, line = won ? 'Hmpf. Tu as réussi mon contrôle final. Ne t’y habitue pas.' : ready ? FINAL_LINES[0] : FINAL_LINES[1 + (decreeNo() % 2)];
+  if (!quiet) setTimeout(() => { if (selected === 'crises') sayCity('roxane', line, 6, 'storm'); }, 350);
+  const rows = SUBJECTS.map(bid => { const b = getB(bid), s = roomStats(bid), r = room(bid); const state = s.protectedRoom ? '<span class="chip go">Protégée</span>' : s.bossReady ? '<span class="chip storm">Contrôle imminent</span>' : `<span class="chip">${s.done}/${s.total} rangés</span>`;
+    return `<div class="reg"><span>${esc(b.name)}<small>Prochain contrôle : ${esc(MODE_INFO[nextBossMode(bid)].name)} · ${r.boss.attempts ? plur(r.boss.wins, 'victoire') + ' sur ' + plur(r.boss.attempts, 'contrôle') : 'jamais contrôlée'}</small></span>${state}</div>`; }).join('');
+  let box;
+  if (won) box = `<div class="bossbox won">${pimg('roxane', '')}<div><b>Contrôle final réussi</b><p>Tu l'as réussi ${P.final.wins} fois. Tu peux le repasser pour t'entraîner.</p><button class="btn sm storm" data-act="final">Repasser le contrôle final</button></div></div>`;
+  else if (ready) box = `<div class="bossbox">${pimg('roxane', '')}<div><b>Contrôle final</b><p>12 questions sur toutes les matières, 20 secondes chacune, 4 cœurs. Si tu perds, les chapitres ratés repartent en désordre dans leurs maisons.</p><button class="btn storm" data-act="final" data-focus>Affronter la maire</button></div></div>`;
+  else box = `<div class="bossbox locked">${pimg('roxane', '')}<div><b>Contrôle final verrouillé</b><p>Protège les trois maisons contre les contrôles de la maire pour y accéder.</p></div></div>`;
+  showSheet(`<button class="x" data-act="back" aria-label="Fermer">×</button>` + nameTag('roxane', 'Siège des crises boursières') + `<span class="seal"><i>R</i>Registre des arrêtés municipaux</span>${rows}${box}<div class="row end"><button class="btn sec" data-act="back">Retour à la place</button></div>`, 'roxane', 'storm');
+}
+function backToCity() {
+  const wasRoom = mode === 'room';
+  const go = () => { mode = 'city'; selected = null; RM = null; $('#room').innerHTML = ''; hideSheet(); $('#stage').hidden = true; world.hidden = false; cam.zoom = 0; aimCamera(wasRoom); Object.values(charEls).forEach(e => e.classList.remove('sel')); syncTown(); updateRibbon(); };
+  wasRoom ? fadeThen(go) : go();
+}
+function enterRoom(id) {
+  fadeThen(() => { mode = 'room'; $('#cbubLayer').innerHTML = ''; cityBubble = null; world.hidden = true; $('#stage').hidden = false; buildRoom(id); $('#nav').hidden = true; P.seen[id] = true; save(); roomPanel();
+    setTimeout(() => { if (!RM) return; if (RM.roxIn) sayRoom(RM.rox, 'Tout est rangé ? Prouve-le.', 3.5, 'storm'); else sayRoom(RM.host, 'Chaque chapitre réussi remet un meuble à sa place !', 3.5); }, 700); });
+}
+function roomPanel() {
+  if (!RM || modalOpen || ovOpen) return;
+  const bid = RM.bid, meta = BUILDINGS[bid], b = getB(bid), r = room(bid), s = roomStats(bid), pctDone = s.total ? Math.round(s.done / s.total * 100) : 0, md = nextBossMode(bid);
+  const chaps = b.chapters.map((c, i) => { const done = !!r.done[c.id], redo = !!r.redo[c.id];
+    return `<div class="chap ${redo && !done ? 'redo' : ''}"><span>${i + 1}. ${esc(c.title)}<small>Range ${esc(OBJ_LABEL[meta.slots[i]])} · ${plur(c.questions.length, 'question')}${redo && !done ? ' · à refaire' : ''}</small></span>
+      ${done ? `<span class="row" style="margin:0;gap:8px"><span class="stamp">${r.perfect[c.id] ? 'Sans faute' : 'Rangé'}</span><button class="btn sm sec" data-act="lesson" data-ch="${esc(c.id)}">Revoir</button></span>` : `<button class="btn sm go" data-act="lesson" data-ch="${esc(c.id)}">Commencer</button>`}</div>`; }).join('') || '<p>Aucun chapitre pour l’instant. Ajoute-en depuis l’Atelier.</p>';
+  let boss;
+  if (s.protectedRoom) boss = `<div class="bossbox won">${pimg('roxane', '')}<div><b>La maire est repartie, vexée</b><p>Tu lui as tenu tête ${r.boss.wins} fois. Tu peux la provoquer pour t'entraîner (${esc(MODE_INFO[md].name)}).</p><button class="btn sm storm" data-act="boss">La provoquer</button></div></div>`;
+  else if (s.bossReady) boss = `<div class="bossbox">${pimg('roxane', '')}<div><b>Contrôle surprise de la maire !</b><p>Épreuve : ${esc(MODE_INFO[md].name)}. Si tu perds, les chapitres ratés repartent en désordre.</p><button class="btn storm" data-act="boss" data-focus>Affronter Roxane</button></div></div>`;
+  else boss = `<div class="bossbox locked">${pimg('roxane', '')}<div><b>La maire surveille…</b><p>Range les ${s.total} chapitres : elle viendra contrôler ce que tu as retenu.</p></div></div>`;
+  showSheet(`<button class="x" data-act="back" aria-label="Retour à la place">×</button>` + nameTag(meta.mascot, b.name) + `<div class="plate-row"><span>Pièce rangée : ${pctDone} %</span>${s.protectedRoom ? '<span class="chip go">Protégée</span>' : ''}</div><div class="meter"><i style="width:${pctDone}%"></i></div>
+    <div class="chaps">${chaps}</div>${boss}<div class="row end"><button class="btn sec" data-act="back">Retour à la place</button></div>`, meta.mascot);
+}
+
+/* ---------- leçon ---------- */
+let L = null;
+function dots(n, results, cur) { let s = '<span class="dots">'; for (let i = 0; i < n; i++) s += `<i class="${results[i] === true ? 'ok' : results[i] === false ? 'ko' : i === cur ? 'cur' : ''}"></i>`; return s + '</span>'; }
+function questionBlock(q, order, picked) { return `<div class="qtext">${esc(q.q)}</div><div class="choices">${order.map((ci, k) => { let cls = ''; if (picked != null) { if (ci === q.answer) cls = 'ok'; else if (ci === picked) cls = 'ko'; } return `<button class="choice ${cls}" data-act="pick" data-i="${ci}" ${picked != null ? 'disabled' : ''}><span class="k">${'ABCDEF'[k]}</span><span>${esc(q.choices[ci])}</span></button>`; }).join('')}</div>`; }
+function openLesson(chId) { const bid = RM.bid, b = getB(bid), idx = b.chapters.findIndex(c => c.id === chId); if (idx < 0) return; const ch = b.chapters[idx]; hideSheet(); L = { bid, idx, ch: clone(ch), step: 'notion', qi: 0, correct: 0, picked: null, results: [], orders: ch.questions.map(q => shuffle(q.choices.map((_, i) => i))) }; renderLesson(); }
+function renderLesson() {
+  const meta = BUILDINGS[L.bid], ch = L.ch, n = ch.questions.length, mid = meta.mascot, close = `<button class="x" data-act="lclose" aria-label="Fermer">×</button>`;
+  if (L.step === 'notion') openModal('lesson', close + `<h2>${esc(ch.title)}</h2>${talk(mid, `<p style="margin:.2em 0">Voici la notion à retenir. ${n > 1 ? n + ' questions t’attendent' : n + ' question t’attend'} pour ranger ${esc(OBJ_LABEL[meta.slots[L.idx]])}.</p>`)}<div class="notion">${esc(ch.notion) || '<i>Notion à rédiger dans l’Atelier.</i>'}</div><div class="row end"><button class="btn go" data-act="lstart" data-focus ${n ? '' : 'disabled'}>Passer aux questions</button></div>`);
+  else if (L.step === 'q') { const q = ch.questions[L.qi], picked = L.picked; let fb = ''; if (picked != null) { const ok = picked === q.answer; fb = `<div class="feedback ${ok ? 'ok' : 'ko'}">${ok ? 'Bonne réponse ! +10 XP' : 'Pas tout à fait.'} ${q.explain ? esc(q.explain) : ''}</div><div class="row end"><button class="btn" data-act="lnext" data-focus>${L.qi + 1 < n ? 'Question suivante' : 'Voir le résultat'}</button></div>`; }
+    openModal('lesson', close + `<div class="qhead"><span>${esc(ch.title)} · question ${L.qi + 1}/${n}</span>${dots(n, L.results, L.qi)}</div><div class="meter" style="margin-top:8px"><i style="width:${Math.round(L.correct / n * 100)}%"></i></div>${questionBlock(q, L.orders[L.qi], picked)}${fb}`); }
+  else { const need = Math.ceil(n * 2 / 3), pass = L.correct >= need, perfect = L.correct === n;
+    openModal('lesson', `<div class="result">${pimg(mid)}<div class="big">${pass ? (perfect ? 'Sans faute !' : 'Chapitre réussi !') : 'Encore un effort'}</div><p style="margin:0;font-weight:800">${plur(L.correct, 'bonne réponse', 'bonnes réponses')} sur ${n}${pass ? '' : ` · il en faut ${need} pour ranger`}</p>
+      ${pass ? `<div class="rewards"><span class="chip go">+${L.rewardCoins || 0} pièces</span><span class="chip blue">+${L.correct * 10 + 30} XP</span></div>` : ''}<div class="row center">${pass ? `<button class="btn go" data-act="ldone" data-focus>Ranger la pièce</button>` : `<button class="btn sec" data-act="lnotion">Relire la notion</button><button class="btn" data-act="lretry" data-focus>Réessayer</button>`}</div></div>`); }
+}
+function lessonPick(i) { if (L.picked != null) return; const q = L.ch.questions[L.qi]; L.picked = i; const ok = i === q.answer; L.results[L.qi] = ok; if (ok) { L.correct++; addXP(10); touchStreak(); sfx('good'); } else sfx('bad'); save(); renderLesson(); }
+function lessonNext() { if (L.qi + 1 < L.ch.questions.length) { L.qi++; L.picked = null; renderLesson(); return; } const n = L.ch.questions.length, pass = L.correct >= Math.ceil(n * 2 / 3);
+  if (pass) { const r = room(L.bid), first = !r.done[L.ch.id], coins = (first ? 25 : 5) + (L.correct === n ? 10 : 0); L.rewardCoins = coins; addCoins(coins); addXP(30); r.done[L.ch.id] = true; delete r.redo[L.ch.id]; if (L.correct === n) { r.perfect[L.ch.id] = true; award('sansfaute'); } award('balai'); if (roomStats(L.bid).all) award('impeccable'); L.justTidied = first; save(true); }
+  L.step = 'end'; renderLesson(); }
+
+/* ---------- contrôles de la maire (pièces + contrôle final) ---------- */
+const MODE_INFO = { vie: { name: 'Épreuve d’usure', rule: 'Chaque bonne réponse fait baisser sa jauge, chaque erreur te coûte un cœur. Tu en as trois.' }, score: { name: 'Contrôle des connaissances', rule: 'Une série de questions. Il faut au moins 80 % de bonnes réponses.' }, chrono: { name: 'Contre la montre', rule: 'Comme l’épreuve d’usure, avec 15 secondes par question.' }, final: { name: 'Contrôle final', rule: '12 questions sur toutes les matières, 20 secondes chacune, 4 cœurs.' } };
+const MODES = ['vie', 'score', 'chrono'];
+function nextBossMode(bid) { const b = getB(bid); if (b.bossMode !== 'alternance') return b.bossMode; return MODES[(room(bid).boss.attempts + SUBJECTS.indexOf(bid)) % 3]; }
+let B = null, timerId = null;
+function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+function openBoss() {
+  const bid = RM.bid, b = getB(bid), md = nextBossMode(bid), pool = []; b.chapters.forEach(c => c.questions.forEach(q => pool.push({ q, bid, chId: c.id, chTitle: c.title })));
+  if (!pool.length) { toast(icoTools(), 'Ajoute des questions dans l’Atelier avant d’affronter la maire.'); return; }
+  roxanePresent();
+  const total = md === 'score' ? Math.min(10, pool.length) : Math.min(8, pool.length); hideSheet();
+  B = { final: false, bid, mode: md, pool, queue: shuffle(pool), qi: 0, total, hp: total, hearts: 3, maxHearts: 3, correct: 0, asked: 0, errors: {}, picked: null, step: 'intro', order: null, t0: 0, limit: 15000, decree: decreeNo() }; renderBoss();
+}
+function openFinal() {
+  const pool = []; SUBJECTS.forEach(bid => getB(bid).chapters.forEach(c => c.questions.forEach(q => pool.push({ q, bid, chId: c.id, chTitle: getB(bid).name + ' · ' + c.title })))); if (!pool.length) return;
+  const total = Math.min(12, pool.length); hideSheet();
+  B = { final: true, bid: 'crises', mode: 'final', pool, queue: shuffle(pool), qi: 0, total, hp: total, hearts: 4, maxHearts: 4, correct: 0, asked: 0, errors: {}, picked: null, step: 'intro', order: null, t0: 0, limit: 20000, decree: decreeNo() }; renderBoss();
+}
+function bossCurrent() { if (B.qi >= B.queue.length) B.queue = B.queue.concat(shuffle(B.pool)); return B.queue[B.qi]; }
+function renderBoss() {
+  const info = MODE_INFO[B.mode], timed = B.mode === 'chrono' || B.mode === 'final';
+  if (B.step === 'intro') { const line = { vie: 'Épreuve d’usure. Chaque erreur te coûtera un cœur. Tu en as trois : c’est déjà bien plus que ce que tu mérites.', score: `Contrôle des connaissances : ${B.total} questions. En dessous de 80 %, je fais tout remettre en désordre.`, chrono: 'La ville n’attend pas, et moi non plus. 15 secondes par question, trois cœurs.', final: 'Le contrôle final. Toutes les matières, aucun répit. Si tu flanches, je remets la ville entière en désordre.' }[B.mode];
+    openModal('boss', `<button class="x" data-act="bossquit" aria-label="Fuir">×</button><h2>${info.name}</h2>${talk('roxane', `<span class="seal"><i>R</i>Arrêté municipal n°${B.decree}</span><p style="margin:.3em 0">« ${esc(line)} »</p><p class="fine" style="margin:.3em 0 0">${esc(info.rule)} Si tu perds, les chapitres où tu t'es trompé repartent en désordre.</p>`)}
+      <div class="row end"><button class="btn sec" data-act="bossquit">Pas maintenant</button><button class="btn storm" data-act="bossgo" data-focus>Je relève le défi</button></div>`, 'storm'); return; }
+  if (B.step === 'q') { const cur = bossCurrent(), q = cur.q, picked = B.picked; if (!B.order) B.order = shuffle(q.choices.map((_, i) => i));
+    const hpPct = B.mode === 'score' ? Math.round((B.total - B.asked) / B.total * 100) : Math.round(B.hp / B.total * 100);
+    const hearts = B.mode === 'score' ? `<span class="modepill">Question ${Math.min(B.asked + 1, B.total)}/${B.total} · ${plur(B.correct, 'juste')}</span>` : `<span class="hearts" aria-label="${B.hearts} cœurs">${Array.from({ length: B.maxHearts }, (_, i) => icoHeart(i < B.hearts)).join('')}</span>`;
+    let fb = ''; if (picked != null) { const ok = picked === q.answer; fb = `<div class="feedback ${ok ? 'ok' : 'ko'}">${picked === -1 ? 'Temps écoulé !' : ok ? 'Touché ! La maire grimace.' : 'Raté. La maire ricane.'} ${esc(q.explain || '')}<br><small>${esc(cur.chTitle)}</small></div><div class="row end"><button class="btn storm" data-act="bossnext" data-focus>Continuer</button></div>`; }
+    openModal('boss', `<button class="x" data-act="bossquit" aria-label="Fuir">×</button><div class="bossbar">${pimg('roxane')}<div style="display:grid;gap:6px"><div class="plate-row"><b class="modepill">${info.name}</b>${hearts}</div><div class="hp"><i style="width:${hpPct}%"></i></div>${timed ? '<div class="timer"><i id="tbar" style="width:100%"></i></div>' : ''}</div></div>${questionBlock(q, B.order, picked)}${fb}`, 'storm');
+    if (timed && picked == null) { stopTimer(); B.t0 = Date.now(); timerId = setInterval(() => { const left = Math.max(0, B.limit - (Date.now() - B.t0)), el = $('#tbar'); if (el) { el.style.width = (left / B.limit * 100) + '%'; el.style.background = left < 5000 ? 'var(--storm)' : 'var(--gold)'; } if (left <= 0) { stopTimer(); bossPick(-1); } }, 100); }
+    return; }
+  const win = B.win, names = B.lostList;
+  openModal('boss', `<div class="result">${pimg('roxane')}<div class="big">${win ? (B.final ? 'Ville libérée !' : 'La maire recule !') : 'La maire a gagné'}</div><p style="margin:0;font-weight:800;max-width:46ch">${win ? (B.final ? '« Impossible… Tu as réussi mon contrôle final. Cette ville n’a peut-être plus besoin de moi. Pour l’instant. »' : '« Hmpf. Cette pièce tient… pour l’instant. »') : `« Évidemment. Sans moi, cette ville s’effondrerait. »${names.length ? `<br>De nouveau en désordre : ${names.map(esc).join(', ')}.` : ''}`}</p>
+    ${win ? `<div class="rewards"><span class="chip go">+${B.final ? 300 : 100} pièces</span><span class="chip blue">+${B.final ? 200 : 100} XP</span></div>` : `<p class="fine" style="margin:0">${plur(B.correct, 'bonne réponse', 'bonnes réponses')} sur ${B.asked}. Refais les chapitres marqués « à refaire ».</p>`}
+    <div class="row center"><button class="btn ${win ? 'go' : 'storm'}" data-act="bossend" data-focus>${win ? 'Continuer' : 'Voir les dégâts'}</button></div></div>`, 'storm');
+}
+function bossPick(i) { if (B.picked != null) return; stopTimer(); const cur = bossCurrent(); B.picked = i; B.asked++; const ok = i === cur.q.answer;
+  if (ok) { B.correct++; B.hp--; addXP(10); touchStreak(); sfx('good'); } else { B.hearts--; B.errors[cur.bid + '|' + cur.chId] = true; sfx('bad'); if (RM) actorAnim(RM.rox, 'laugh', 1000); else charAnim('roxane', 'laugh'); } save(); renderBoss(); }
+function bossNext() { let over = false, win = false; if (B.mode === 'score') { if (B.asked >= B.total) { over = true; win = B.correct / B.total >= .8; } } else { if (B.hp <= 0) { over = true; win = true; } else if (B.hearts <= 0) { over = true; win = false; } }
+  if (!over) { B.qi++; B.picked = null; B.order = null; renderBoss(); return; } finishBoss(win); }
+function finishBoss(win) {
+  B.win = win; B.step = 'end'; B.lostList = []; B.lost = Object.keys(B.errors).map(k => k.split('|'));
+  if (B.final) { P.final.attempts++; if (win) { P.final.wins++; addCoins(300); addXP(200); award('ville'); sfx('fanfare'); } }
+  else { const r = room(B.bid); r.boss.attempts++; if (win) { r.boss.wins++; r.boss.lastResult = 'win'; addCoins(100); addXP(100); award('tempete'); sfx('fanfare'); } else r.boss.lastResult = 'lose'; }
+  if (!win) { B.lost.forEach(([bid, id]) => { const r = room(bid); delete r.done[id]; delete r.perfect[id]; r.redo[id] = true; if (B.final) { r.boss.lastResult = 'lose'; } const c = getB(bid).chapters.find(x => x.id === id); if (c) B.lostList.push(c.title); }); sfx('thud'); }
+  save(true); renderBoss();
+}
+function bossEnd() {
+  const win = B.win, lost = B.lost || [], fin = B.final; closeModal();
+  if (fin) { syncTown(); updateRibbon(); if (win) { flash('Ville libérée !'); charAnim('roxane', 'talk'); Object.keys(PEOPLE).filter(i => i !== 'roxane').forEach(i => charAnim(i, 'cheer')); } else { charAnim('roxane', 'laugh'); setStorm(true); setTimeout(() => { if (!P.market.crash) setStorm(false); }, 3500); } openFinalSheet(true); return; }
+  if (!RM) return;
+  if (win) { flash('Pièce protégée !'); confetti(); actorAnim(RM.host, 'cheer', 3000); sayRoom(RM.rox, 'Hmpf. Pour cette fois.', 2.5, 'storm'); setTimeout(roxaneLeaves, 1400); if (finalReady() && !P.final.wins) setTimeout(() => toast(pimg('roxane', 'ti'), 'Les trois maisons sont protégées : le contrôle final est ouvert au siège des crises.', 'storm'), 1800); }
+  else { actorAnim(RM.rox, 'laugh', 2200); sayRoom(RM.rox, 'Remettez-moi ce désordre !', 2.5, 'storm'); lost.forEach(([bid, id], k) => { const i = RM.items.findIndex(it => it.id === id); setTimeout(() => RM && tidy(i, false), 300 + k * 250); }); setTimeout(roxaneLeaves, 1800); }
+  hideSheet(); setTimeout(() => { if (RM && !modalOpen && !ovOpen) roomPanel(); }, win ? 2600 : 300 + lost.length * 250 + 1500);
+}
+
+/* ---------- badges, habitants ---------- */
+function openBadges() { openModal('badges', `<button class="x" data-act="mclose" aria-label="Fermer">×</button><h2>Mes badges</h2><p class="fine" style="margin:0">${Object.keys(P.badges).length} sur ${Object.keys(BADGES).length} débloqués · niveau ${level()} · série de ${plur(streakAlive(), 'jour')}</p><div class="badges">${Object.keys(BADGES).map(id => `<div class="badge ${P.badges[id] ? '' : 'off'}">${badgeSVG(id)}<b>${esc(BADGES[id].name)}</b><small>${esc(BADGES[id].desc)}</small></div>`).join('')}</div>`); }
+function openPeople() { openModal('people', `<button class="x" data-act="mclose" aria-label="Fermer">×</button><h2>Les habitants de Bourseville</h2><div class="people">${['edouard', 'ines', 'theo', 'roxane'].map(id => { const p = PEOPLE[id]; return `<div class="person ${id === 'roxane' ? 'villain' : ''}">${pimg(id)}<div style="min-width:0"><h3>${esc(p.name)}, ${p.age} ans</h3><div class="role">${esc(p.role)} · ${esc(p.place)}</div><p>${esc(p.story)}</p><p class="q">${esc(p.quote)}</p><ul>${p.links.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div></div>`; }).join('')}</div>`); }
+
+/* =====================================================================
+   ATELIER — saisie des cours par l'équipe
+   ===================================================================== */
+let ED = null;
+function openEditor() { ED = { bid: SUBJECTS[0], drafts: {}, confirm: null, errors: [], readonly: false }; renderEditor(); }
+function draft() { if (!ED.drafts[ED.bid]) ED.drafts[ED.bid] = getB(ED.bid); return ED.drafts[ED.bid]; }
+const editorMode = () => db ? ((canWrite === false || ED.readonly) ? 'readonly' : 'team') : 'local';
+function allCoursesJSON() { const out = { format: 'bourseville-cours', version: 1, exportedAt: new Date().toISOString(), buildings: {} }; SUBJECTS.forEach(b => out.buildings[b] = ED && ED.drafts[b] ? normBuilding(ED.drafts[b], DEFAULT_CONTENT[b]) : getB(b)); return JSON.stringify(out, null, 2); }
+function importCourses(text) { const o = JSON.parse(text), src = o && o.buildings ? o.buildings : null; if (src) { let n = 0; SUBJECTS.forEach(b => { if (src[b]) { ED.drafts[b] = normBuilding(src[b], DEFAULT_CONTENT[b]); n++; } }); if (!n) throw new Error('vide'); return n; } ED.drafts[ED.bid] = normBuilding(o, DEFAULT_CONTENT[ED.bid]); return 1; }
+function renderEditor() {
+  const d = draft(), m = editorMode(), ro = m === 'readonly' ? 'disabled' : '', slots = BUILDINGS[ED.bid].slots, cf = k => ED.confirm === k;
+  const note = m === 'team' ? '<div class="note">Les cours enregistrés ici sont visibles par tous les joueurs de cette page.</div>' : m === 'readonly' ? '<div class="note warn">Seuls les éditeurs de cette page peuvent modifier les cours. Tu peux consulter et exporter le contenu.</div>' : '<div class="note warn">Les modifications sont gardées sur cet appareil uniquement. Exporte le fichier des cours pour les transférer.</div>';
+  const chaps = d.chapters.map((c, ci) => `<div class="panel edchap"><div class="edchap-h"><h3>Chapitre ${ci + 1} · range ${esc(OBJ_LABEL[slots[ci]])}</h3>
+      <button class="mini" data-act="ed-move" data-c="${ci}" data-d="-1" ${ci === 0 || ro ? 'disabled' : ''} aria-label="Monter">↑</button><button class="mini" data-act="ed-move" data-c="${ci}" data-d="1" ${ci === d.chapters.length - 1 || ro ? 'disabled' : ''} aria-label="Descendre">↓</button>
+      <button class="mini danger" data-act="ed-delch" data-c="${ci}" ${ro}>${cf('ch' + ci) ? 'Confirmer la suppression' : 'Supprimer'}</button></div>
+    <div class="field"><label for="ed-t-${ci}">Titre</label><input id="ed-t-${ci}" data-ed="chapters.${ci}.title" value="${esc(c.title)}" ${ro}></div>
+    <div class="field"><label for="ed-n-${ci}">Notion à retenir (affichée avant les questions)</label><textarea id="ed-n-${ci}" data-ed="chapters.${ci}.notion" rows="4" ${ro}>${esc(c.notion)}</textarea></div>
+    ${c.questions.map((q, qi) => `<div class="edq"><div class="field"><label for="ed-q-${ci}-${qi}">Question ${qi + 1}</label><input id="ed-q-${ci}-${qi}" data-ed="chapters.${ci}.questions.${qi}.q" value="${esc(q.q)}" ${ro}></div>
+      <span class="lab">Réponses (coche la bonne ; l'ordre est mélangé à l'affichage)</span>
+      ${q.choices.map((ch, k) => `<div class="edc"><input type="radio" name="ans-${ci}-${qi}" data-act="ed-ans" data-c="${ci}" data-q="${qi}" data-k="${k}" ${q.answer === k ? 'checked' : ''} ${ro} aria-label="Bonne réponse ${k + 1}"><input class="txt" data-ed="chapters.${ci}.questions.${qi}.choices.${k}" value="${esc(ch)}" ${ro} aria-label="Réponse ${k + 1}"><button class="mini" data-act="ed-delc" data-c="${ci}" data-q="${qi}" data-k="${k}" ${q.choices.length <= 2 || ro ? 'disabled' : ''} aria-label="Retirer cette réponse">×</button></div>`).join('')}
+      <div class="field"><label for="ed-x-${ci}-${qi}">Explication après la réponse</label><input id="ed-x-${ci}-${qi}" data-ed="chapters.${ci}.questions.${qi}.explain" value="${esc(q.explain)}" ${ro}></div>
+      <div class="row" style="margin:0"><button class="mini" data-act="ed-addc" data-c="${ci}" data-q="${qi}" ${q.choices.length >= 6 || ro ? 'disabled' : ''}>+ Réponse</button><button class="mini danger" data-act="ed-delq" data-c="${ci}" data-q="${qi}" ${ro}>${cf('q' + ci + '-' + qi) ? 'Confirmer' : 'Supprimer la question'}</button></div></div>`).join('')}
+    <div><button class="btn sm sec" data-act="ed-addq" data-c="${ci}" ${ro}>+ Ajouter une question</button></div></div>`).join('');
+  openOverlay('editor', `<div class="ovin parch"><div class="ovhead"><button class="btn sm sec" data-act="ovclose">← Retour</button><h1>Atelier des cours</h1></div>${note}
+    <div class="panel"><h3 style="font-size:18px">Fichier des cours</h3><p class="fine">Exporte tous les bâtiments dans un seul fichier .json pour le garder ou l'ouvrir sur un autre ordinateur. Importe-le ensuite ici, puis enregistre.</p>
+      <div class="row"><button class="btn sm blue" data-act="ed-export">Exporter tous les cours (.json)</button><label class="btn sm sec" for="ed-file" style="cursor:pointer">Importer un fichier</label><input id="ed-file" type="file" accept=".json,application/json" hidden ${ro}></div></div>
+    <div class="tabs" role="tablist">${SUBJECTS.map(b => `<button class="tab" role="tab" aria-selected="${b === ED.bid}" data-act="ed-tab" data-b="${b}">${esc((ED.drafts[b] || getB(b)).name)}${ED.drafts[b] ? ' ·' : ''}</button>`).join('')}</div>
+    <div class="panel" style="display:grid;gap:10px"><div class="grid2"><div class="field"><label for="ed-name">Nom du bâtiment</label><input id="ed-name" data-ed="name" value="${esc(d.name)}" ${ro}></div><div class="field"><label for="ed-sign">Sous-titre</label><input id="ed-sign" data-ed="sign" value="${esc(d.sign)}" ${ro}></div></div>
+      <div class="field"><label for="ed-welcome">Phrase d'accueil de ${esc(PEOPLE[BUILDINGS[ED.bid].mascot].short)}</label><textarea id="ed-welcome" data-ed="welcome" rows="2" ${ro}>${esc(d.welcome)}</textarea></div>
+      <div class="field"><label for="ed-intro">Grandes lignes présentées à l'entrée (une par ligne)</label><textarea id="ed-intro" data-ed-lines="intro" rows="3" ${ro}>${esc(d.intro.join('\n'))}</textarea></div>
+      <div class="field"><label for="ed-boss">Contrôle de la maire</label><select id="ed-boss" data-ed="bossMode" ${ro}>${[['alternance', 'Alternance des trois modes'], ['vie', 'Épreuve d’usure (jauge + 3 cœurs)'], ['score', 'Contrôle des connaissances (80 % requis)'], ['chrono', 'Contre la montre (15 s + 3 cœurs)']].map(([v, l]) => `<option value="${v}" ${d.bossMode === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    ${chaps}
+    <div><button class="btn sec" data-act="ed-addch" ${d.chapters.length >= MAX_CHAPTERS || ro ? 'disabled' : ''}>+ Ajouter un chapitre (${d.chapters.length}/${MAX_CHAPTERS})</button> <button class="btn sm sec" data-act="ed-example" ${ro}>${cf('example') ? 'Confirmer : revenir à l’exemple' : 'Revenir au contenu d’exemple'}</button></div>
+    ${ED.errors.length ? `<ul class="errs">${ED.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
+    <div class="savebar"><span class="grow">${m === 'team' ? 'Enregistrement pour toute l’équipe' : m === 'local' ? 'Enregistrement sur cet appareil' : 'Lecture seule'}${Object.keys(ED.drafts).length > 1 ? ` · ${Object.keys(ED.drafts).length} bâtiments modifiés` : ''}</span><button class="btn go" data-act="ed-save" ${ro}>Enregistrer</button></div></div>`);
+}
+function setPath(obj, path, val) { const ks = path.split('.'); let o = obj; for (let i = 0; i < ks.length - 1; i++) o = o[isNaN(ks[i]) ? ks[i] : +ks[i]]; o[ks[ks.length - 1]] = val; }
+function validate(d, label) { const e = []; if (!d.name.trim()) e.push(`${label} : le bâtiment doit avoir un nom.`); d.chapters.forEach((c, ci) => { if (!c.title.trim()) e.push(`${label}, chapitre ${ci + 1} : il manque un titre.`); if (!c.questions.length) e.push(`${label}, chapitre ${ci + 1} : ajoute au moins une question.`); c.questions.forEach((q, qi) => { if (!q.q.trim()) e.push(`${label}, chapitre ${ci + 1}, question ${qi + 1} : l'énoncé est vide.`); if (q.choices.filter(x => x.trim()).length < q.choices.length) e.push(`${label}, chapitre ${ci + 1}, question ${qi + 1} : une réponse est vide.`); }); }); return e; }
+async function editorSave() {
+  const ids = Object.keys(ED.drafts); ED.errors = []; ids.forEach(b => ED.errors.push(...validate(ED.drafts[b], DEFAULT_CONTENT[b].name))); if (ED.errors.length) { renderEditor(); return; }
+  const m = editorMode();
+  if (m === 'team') { try { for (const b of ids) { const d = normBuilding(ED.drafts[b], DEFAULT_CONTENT[b]); await db.doc('content/' + b).set(d); remoteContent[b] = d; } toast(icoTools(), 'Enregistré pour toute l’équipe.'); } catch (err) { if (err && err.code === 'invalid_argument') { ED.readonly = true; toast(icoTools(), 'Seuls les éditeurs de cette page peuvent enregistrer les cours.'); } else toast(icoTools(), 'Enregistrement impossible pour le moment. Réessaie dans un instant.'); } }
+  else if (m === 'local') { ids.forEach(b => localContent[b] = normBuilding(ED.drafts[b], DEFAULT_CONTENT[b])); lsSet(LS_CONTENT, localContent); toast(icoTools(), 'Enregistré sur cet appareil.'); }
+  syncTown(); renderEditor();
+}
+async function editorExport() { const json = allCoursesJSON(); if (downloadsCap) { try { await downloadsCap.save({ filename: 'bourseville-cours.json', data: json }); toast(icoTools(), 'Fichier des cours enregistré.'); return; } catch (err) { if (err && err.code === 'declined') return; } } toast(icoTools(), 'Téléchargement indisponible ici : utilise la page publiée pour exporter le fichier.'); }
+function contentNote() { if (contentState === 'team') return 'Cours chargés depuis l’Atelier de l’équipe.'; if (contentState === 'waiting') return 'Chargement des cours de l’équipe…'; if (contentState === 'slow') return 'Les cours de l’équipe ne répondent pas encore : contenu d’exemple affiché.'; return Object.keys(localContent).length ? 'Cours modifiés sur cet appareil.' : 'Contenu d’exemple : l’équipe peut le remplacer dans l’Atelier.'; }
+
+/* =====================================================================
+   ÉVÉNEMENTS
+   ===================================================================== */
+let resetArmed = false;
+document.addEventListener('click', e => {
+  const tb = e.target.closest('[data-time]'); if (tb) { setTime(tb.dataset.time); return; }
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  const a = el.dataset.act;
+  switch (a) {
+    case 'amb': { const p = $('#amb'); p.hidden = !p.hidden; el.setAttribute('aria-expanded', String(!p.hidden)); $('#contentNote').textContent = contentNote(); break; }
+    case 'sound': soundOn = !soundOn; el.textContent = soundOn ? 'Son : oui' : 'Son : non'; el.setAttribute('aria-pressed', String(soundOn)); break;
+    case 'forcekrach': closePop(); forceCrash(); if (mode === 'city' && !selected) goStop(0); break;
+    case 'reset': if (!resetArmed) { resetArmed = true; el.textContent = 'Confirmer : tout effacer'; setTimeout(() => { resetArmed = false; el.textContent = 'Recommencer à zéro'; }, 4000); } else { resetArmed = false; el.textContent = 'Recommencer à zéro'; P = freshProgress(); P.market = initMarket(); setStorm(false); save(true); closePop(); if (mode === 'room') backToCity(); syncTown(); updateRibbon(); toast(icoStar(), 'Progression remise à zéro.'); } break;
+    case 'prev': goStop(stopIdx - 1); break;
+    case 'next': goStop(stopIdx + 1); break;
+    case 'back': backToCity(); break;
+    case 'enter': enterRoom(selected); break;
+    case 'market': renderMarket(); if (!P.seen.bourse) { P.seen.bourse = true; save(); toast(pimg('theo', 'ti'), 'Bienvenue à ma bourse d’entraînement ! Place tes pièces et garde ton calme quand ça secoue.'); } break;
+    case 'final': openFinal(); break;
+    case 'ovclose': closeOverlay(); break;
+    case 'badges': closePop(); openBadges(); break;
+    case 'people': closePop(); openPeople(); break;
+    case 'editor': closePop(); openEditor(); break;
+    case 'mclose': closeModal(); if (RM) roomPanel(); break;
+    case 'lesson': openLesson(el.dataset.ch); break;
+    case 'lclose': closeModal(); roomPanel(); break;
+    case 'lstart': L.step = 'q'; L.qi = 0; L.picked = null; L.correct = 0; L.results = []; renderLesson(); break;
+    case 'pick': if (modalOpen === 'lesson') lessonPick(+el.dataset.i); else if (modalOpen === 'boss') bossPick(+el.dataset.i); break;
+    case 'lnext': lessonNext(); break;
+    case 'lretry': L.step = 'q'; L.qi = 0; L.picked = null; L.correct = 0; L.results = []; L.orders = L.ch.questions.map(q => shuffle(q.choices.map((_, i) => i))); renderLesson(); break;
+    case 'lnotion': L.step = 'notion'; renderLesson(); break;
+    case 'ldone': { const idx = L.idx, tid = L.justTidied, bid = L.bid, boss = roomStats(bid).bossReady; closeModal();
+      /* la fiche s'efface pour qu'on voie le meuble reprendre sa place, puis revient */
+      if (RM && tid) { hideSheet(); tidy(idx, true); if (boss) setTimeout(roxaneEnters, 2000); else setTimeout(() => { if (RM && !modalOpen && !ovOpen) roomPanel(); }, 2300); }
+      else { roomPanel(); if (boss) setTimeout(roxaneEnters, 1500); } break; }
+    case 'boss': openBoss(); break;
+    case 'bossgo': B.step = 'q'; renderBoss(); break;
+    case 'bossnext': bossNext(); break;
+    case 'bossquit': if (B && B.step === 'q' && B.asked > 0) { stopTimer(); finishBoss(false); } else { closeModal(); if (RM) roomPanel(); else if (B && B.final) openFinalSheet(true); } break;
+    case 'bossend': bossEnd(); break;
+    case 'msel': P.market.sel = el.dataset.s; renderMarket(); break;
+    case 'mqty': P.market.qty = Math.max(1, Math.min(999, P.market.qty + (+el.dataset.d))); renderMarket(); break;
+    case 'mqtyset': P.market.qty = +el.dataset.v; renderMarket(); break;
+    case 'buy': trade('buy'); break;
+    case 'sell': trade('sell'); break;
+    case 'ed-tab': ED.bid = el.dataset.b; ED.confirm = null; ED.errors = []; renderEditor(); break;
+    case 'ed-addch': draft().chapters.push({ id: 'c' + Date.now().toString(36), title: 'Nouveau chapitre', notion: '', questions: [{ q: '', choices: ['', ''], answer: 0, explain: '' }] }); renderEditor(); break;
+    case 'ed-delch': { const k = 'ch' + el.dataset.c; if (ED.confirm !== k) { ED.confirm = k; renderEditor(); break; } draft().chapters.splice(+el.dataset.c, 1); ED.confirm = null; renderEditor(); break; }
+    case 'ed-move': { const d = draft(), i = +el.dataset.c, j = i + (+el.dataset.d); [d.chapters[i], d.chapters[j]] = [d.chapters[j], d.chapters[i]]; renderEditor(); break; }
+    case 'ed-addq': draft().chapters[+el.dataset.c].questions.push({ q: '', choices: ['', ''], answer: 0, explain: '' }); renderEditor(); break;
+    case 'ed-delq': { const k = 'q' + el.dataset.c + '-' + el.dataset.q; if (ED.confirm !== k) { ED.confirm = k; renderEditor(); break; } draft().chapters[+el.dataset.c].questions.splice(+el.dataset.q, 1); ED.confirm = null; renderEditor(); break; }
+    case 'ed-addc': draft().chapters[+el.dataset.c].questions[+el.dataset.q].choices.push(''); renderEditor(); break;
+    case 'ed-delc': { const q = draft().chapters[+el.dataset.c].questions[+el.dataset.q], k = +el.dataset.k; q.choices.splice(k, 1); if (q.answer >= q.choices.length || q.answer === k) q.answer = 0; else if (q.answer > k) q.answer--; renderEditor(); break; }
+    case 'ed-ans': draft().chapters[+el.dataset.c].questions[+el.dataset.q].answer = +el.dataset.k; break;
+    case 'ed-save': editorSave(); break;
+    case 'ed-export': editorExport(); break;
+    case 'ed-example': if (ED.confirm !== 'example') { ED.confirm = 'example'; renderEditor(); } else { ED.drafts[ED.bid] = clone(DEFAULT_CONTENT[ED.bid]); ED.confirm = null; renderEditor(); toast(icoTools(), 'Contenu d’exemple rétabli. Enregistre pour l’appliquer.'); } break;
+  }
+});
+document.addEventListener('input', e => { if (ovOpen !== 'editor') return; const t = e.target; if (t.dataset.ed) setPath(draft(), t.dataset.ed, t.value); else if (t.dataset.edLines) draft()[t.dataset.edLines] = t.value.split('\n').map(s => s.trim()).filter(Boolean); });
+document.addEventListener('change', e => { if (ovOpen !== 'editor') return; if (e.target.dataset.ed === 'bossMode') draft().bossMode = e.target.value;
+  if (e.target.id === 'ed-file' && e.target.files && e.target.files[0]) { const r = new FileReader(); r.onload = () => { try { const n = importCourses(String(r.result)); ED.errors = []; renderEditor(); toast(icoTools(), `${n > 1 ? n + ' bâtiments importés' : n + ' bâtiment importé'}. Vérifie puis enregistre.`); } catch (err) { ED.errors = ['Ce fichier n’est pas un fichier de cours Bourseville valide.']; renderEditor(); } }; r.readAsText(e.target.files[0]); } });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('#amb').hidden) { closePop(); return; } if (modalOpen && modalOpen !== 'boss') { closeModal(); if (RM) roomPanel(); return; } if (ovOpen) { closeOverlay(); return; } if (mode !== 'city' || selected) backToCity(); return; }
+  if (mode === 'city' && !selected && !modalOpen && !ovOpen) { if (e.key === 'ArrowLeft') goStop(stopIdx - 1); else if (e.key === 'ArrowRight') goStop(stopIdx + 1); }
+});
+window.addEventListener('resize', () => { layout(); roomLayout(); placePortrait(); });
+
+/* =====================================================================
+   BOUCLE
+   ===================================================================== */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
+  if (mode === 'city') { applyCamera(dt); drawRain(dt); }
+  else if (RM) RM.bub.classList.toggle('muted', !!(modalOpen || ovOpen));
+  requestAnimationFrame(frame);
+}
+
+/* =====================================================================
+   DÉMARRAGE + COURS DE L'ÉQUIPE
+   ===================================================================== */
+/* ancienne bourse fictive : on rembourse les titres détenus à leur dernier cours, puis on passe à la nouvelle */
+if (!P.market || P.market.v !== 2 || !ASSETS.every(a => Array.isArray(P.market.hist[a.sym]) && Array.isArray(P.market.intra[a.sym]))) {
+  const old = P.market; let refund = 0; if (old && old.hold && old.hist) Object.entries(old.hold).forEach(([k, v]) => { const h = old.hist[k]; if (h && v.q > 0) refund += v.q * h[h.length - 1]; });
+  if (refund > 0) P.coins = Math.round((P.coins + refund) * 100) / 100; P.market = initMarket(); save(true); }
+setInterval(() => { stepMarket(P.market, Math.random, true); save(); updateTicker(); if (ovOpen === 'market') renderMarket(); if (mode === 'city' && !selected) updateRibbon(); }, TICK_MS);
+const plateReady = new Promise(r => { const im = $('#pano img.plate'); if (im.complete) r(); else { im.onload = r; im.onerror = r; } });
+Promise.all([loadImages(), plateReady, document.fonts ? document.fonts.ready : Promise.resolve()]).then(() => {
+  buildTown(); layout(); updateHUD(); updateRibbon(); updateTicker(); if (P.market.crash) setStorm(true);
+  $('#loading').hidden = true; requestAnimationFrame(frame);
+  setTimeout(() => sayCity('edouard', 'Bienvenue à Bourseville ! Fais glisser la place ou utilise les flèches pour visiter.', 4.5), 900);
+});
+function refreshAfterContent() { syncTown(); if (mode === 'city' && !selected) updateRibbon(); }
+(async function connect() {
+  const cl = window.claude; if (!cl || typeof cl.use !== 'function') return;
+  try { downloadsCap = await cl.use('downloads'); } catch (e) { downloadsCap = null; }
+  try { db = await cl.use('db'); } catch (e) { db = null; }
+  try { userCap = await cl.use('user'); } catch (e) { userCap = null; }
+  if (userCap) { try { canWrite = await userCap.canEdit(); } catch (e) { canWrite = null; } try { uid = await userCap.id(); } catch (e) { uid = null; } }
+  if (!db) return;
+  contentState = 'waiting'; const timer = setTimeout(() => { if (contentState === 'waiting') contentState = 'slow'; }, 10000);
+  db.collection('content').onSnapshot(snap => { const next = {}; snap.docs.forEach(d => { if (d.exists && SUBJECTS.includes(d.id)) next[d.id] = d.data(); }); remoteContent = next; if (!snap.metadata.fromCache) { clearTimeout(timer); contentState = 'team'; } refreshAfterContent(); }, () => { clearTimeout(timer); contentState = 'local'; });
+  if (uid) { try { const snap = await db.doc('data/users/' + uid + '/progress').get(); if (snap.exists) { const rp = snap.data(); if ((rp.savedAt || 0) > (P.savedAt || 0) - 5000 && rp.market && rp.market.hist) { P = normProgress(clone(rp)); lsSet(LS_PROGRESS, P); updateHUD(); refreshAfterContent(); } } } catch (e) { /* progression locale conservée */ } }
+})();
+</script>
+</body></html>
